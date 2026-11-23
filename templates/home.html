@@ -1,7 +1,10 @@
 {% extends "base.html" %}
 
+{% block title %}Home{% endblock %}
+
 {% block content %}
   <h1>Attendance Management System</h1>
-  <p>The project is set up. Features are added sprint by sprint from the Jira backlog.</p>
-  <p><a href="{% url 'admin:index' %}">Open the admin panel</a></p>
+  <p class="lead">The project is set up. Features are added sprint by sprint from the Jira backlog.</p>
+  {% url 'admin:index' as admin_url %}
+  {% include "partials/button.html" with text="Open the admin panel" href=admin_url only %}
 {% endblock %}

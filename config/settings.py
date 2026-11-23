@@ -50,6 +50,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     # Our apps
     'accounts',
+    'core',  # shared layout helpers used by templates/partials (SCRUM-81)
 ]
 
 # Custom user model with a role (Admin / Staff / Student) and, for staff, a level.
@@ -144,6 +145,10 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/5.2/howto/static-files/
 
 STATIC_URL = 'static/'
+
+# Site-wide CSS, JavaScript and images live in the top-level static/ folder
+# (for example static/css/theme.css holds the university colours).
+STATICFILES_DIRS = [BASE_DIR / 'static']
 
 # Where Django sends users to log in, and where they land afterwards.
 # The login pages themselves are built in SCRUM-12.

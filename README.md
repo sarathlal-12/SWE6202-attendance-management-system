@@ -94,6 +94,9 @@ GitHub runs the same tests against a real MySQL database on every pull request (
 | `accounts/admin.py` | Shows users, roles and staff levels in the admin panel |
 | `accounts/tests.py` | Automated tests for the setup and the user model |
 | `templates/` | HTML pages shared across the site (`base.html` is the layout every page extends) |
+| `templates/partials/` | Ready-made table, form, button and message pieces (see below) |
+| `static/css/theme.css` | University colours and styles, kept as CSS variables |
+| `core/` | Small app for site-wide helpers, e.g. the `bootstrap` form filter used by the form partial |
 | `requirements.txt` | Exact package versions, so everyone installs the same thing |
 
 ### Where new work goes
@@ -109,6 +112,91 @@ Each story owner adds their own models, migrations and tests in the app for thei
 | `notifications` | Alerts, cancellation notices, email designs | SCRUM-21, SCRUM-26, SCRUM-84 |
 
 If you change a model, run `python manage.py makemigrations` and commit the new migration file together with your change.
+
+## Page layout and reusable parts (SCRUM-81)
+
+Every page extends `templates/base.html`. It already gives you the top menu (it changes by role), the university name, the colours, the footer and messages. It also loads Bootstrap 5.3, Chart.js 4 and HTMX 1.9 once for the whole site, so **don't add them again in your page**.
+
+### A new page
+
+```django
+{% extends "base.html" %}
+
+{% block title %}My Classes{% endblock %}
+
+{% block content %}
+  <h1>My Classes</h1>
+  ...
+{% endblock %}
+```
+
+Optional blocks: `extra_css` (extra `<link>` or `<style>` for one page) and `extra_js` (your page's `<script>`, which runs after Bootstrap, Chart.js and HTMX have loaded).
+
+If your story builds a page that's in the menu (Timetable, Users, Reports, My Classes, Take Attendance, My Attendance, Check In, Login), change its `href="#"` in `base.html` to `{% url 'your-url-name' %}`.
+
+### Messages
+
+Nothing to add in the template. In your view:
+
+```python
+from django.contrib import messages
+messages.success(request, 'Attendance saved.')   # green
+messages.warning(request, 'Class starts in 5 minutes.')  # yellow
+messages.error(request, 'You are not enrolled on this module.')  # red
+```
+
+### Table
+
+Scrolls sideways inside its own box on phones, so the page never does.
+
+```python
+# view
+headers = ['Student', 'Module', 'Status']
+rows = [[s.name, s.module, s.status] for s in records]
+```
+
+```django
+{% include "partials/table.html" with headers=headers rows=rows empty_text="No records yet." %}
+```
+
+### Form
+
+Draws any Django form with labels, help text, red errors, the CSRF token and a submit button.
+
+```django
+{% include "partials/form.html" with form=form submit_text="Save module" cancel_href="/modules/" %}
+```
+
+Other options: `action="/some/url/"`, and `method="get"` for search or filter forms. To style a single field yourself, use `{% load ui %}` and `{{ form.email|bootstrap }}`.
+
+### Button
+
+```django
+{% include "partials/button.html" with text="Save" type="submit" only %}
+{% include "partials/button.html" with text="Check In" href="/check-in/" style="accent" size="lg" only %}
+```
+
+Styles: `primary` (navy, default), `accent` (gold), `outline-primary`, `secondary`, `danger`, `success`. Adding `only` at the end stops variables from your page leaking into the button.
+
+### Colours
+
+Use the CSS variables in `static/css/theme.css` instead of typing colour codes: `var(--uni-navy)` `#1F2A44`, `var(--uni-gold)` `#C9A227`, `var(--uni-white)`, `var(--uni-light)`. Bootstrap's `primary` classes (`btn-primary`, `text-primary`, `bg-primary`) are already navy.
+
+### Charts and HTMX
+
+```django
+{% block content %}<canvas id="attendance-chart"></canvas>{% endblock %}
+{% block extra_js %}
+<script>
+  new Chart(document.getElementById('attendance-chart'), {
+    type: 'bar',
+    data: { labels: ['Mon', 'Tue'], datasets: [{ label: 'Present', data: [24, 19], backgroundColor: '#1F2A44' }] },
+  });
+</script>
+{% endblock %}
+```
+
+HTMX works on any element, e.g. `<button hx-post="/check-in/" hx-target="#status">Check In</button>`. The CSRF token is already sent with every HTMX request.
 
 ## How we work
 

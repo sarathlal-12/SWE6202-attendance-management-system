@@ -1,0 +1,21 @@
+{% comment %}
+  One button in the university style.
+
+  A link that looks like a button:
+      {% include "partials/button.html" with text="View report" href="/reports/" %}
+  A form button:
+      {% include "partials/button.html" with text="Save" type="submit" %}
+
+  Options:
+      text   what the button says (required)
+      href   if given, makes a link (<a>); otherwise a <button>
+      type   for <button>: "submit" (default) or "button"
+      style  primary (navy, default), accent (gold), outline-primary, secondary, danger, success
+      size   sm or lg (leave out for normal)
+      id     optional id
+{% endcomment %}
+{% if href %}
+  <a href="{{ href }}" class="btn btn-{{ style|default:'primary' }}{% if size %} btn-{{ size }}{% endif %}"{% if id %} id="{{ id }}"{% endif %}>{{ text }}</a>
+{% else %}
+  <button type="{{ type|default:'submit' }}" class="btn btn-{{ style|default:'primary' }}{% if size %} btn-{{ size }}{% endif %}"{% if id %} id="{{ id }}"{% endif %}>{{ text }}</button>
+{% endif %}
