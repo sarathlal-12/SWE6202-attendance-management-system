@@ -1,0 +1,133 @@
+/*
+ * SWE6202 Attendance Management System - site theme (SCRUM-81)
+ *
+ * Loaded once by templates/base.html, after Bootstrap, so these rules win.
+ * Change a colour here and it changes on every page.
+ */
+
+:root {
+  /* University colours */
+  --uni-navy: #1F2A44;        /* main colour: menu bar, headings, main buttons */
+  --uni-navy-dark: #151D30;   /* buttons when hovered or pressed */
+  --uni-gold: #C9A227;        /* accent: underline of the current menu item, highlights */
+  --uni-gold-dark: #A8871F;
+  --uni-white: #FFFFFF;       /* page background */
+  --uni-light: #F4F6FA;       /* light panels, table headers */
+
+  /* Point Bootstrap's own colour variables at ours */
+  --bs-primary: var(--uni-navy);
+  --bs-primary-rgb: 31, 42, 68;
+  --bs-link-color: var(--uni-navy);
+  --bs-link-color-rgb: 31, 42, 68;
+  --bs-link-hover-color: var(--uni-gold-dark);
+  --bs-link-hover-color-rgb: 168, 135, 31;
+  --bs-body-bg: var(--uni-white);
+}
+
+/* ---------- Page frame: footer stays at the bottom on short pages ---------- */
+body {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--uni-white);
+}
+
+main {
+  flex: 1 0 auto;
+  /* Long words or links (emails, URLs) wrap instead of pushing the page sideways. */
+  overflow-wrap: anywhere;
+}
+
+img,
+video,
+canvas {
+  max-width: 100%;
+  height: auto;
+}
+
+/* ---------- Top menu ---------- */
+.uni-navbar {
+  background-color: var(--uni-navy);
+  border-bottom: 4px solid var(--uni-gold);
+}
+
+.uni-navbar .navbar-brand {
+  font-weight: 600;
+  white-space: normal;   /* the long university name can wrap on mid-size screens */
+}
+
+.uni-navbar .nav-link.active {
+  color: var(--uni-white);
+  box-shadow: inset 0 -3px 0 var(--uni-gold);
+}
+
+.uni-navbar .navbar-toggler:focus {
+  box-shadow: 0 0 0 0.2rem var(--uni-gold);
+}
+
+/* ---------- Headings ---------- */
+h1, h2, h3 {
+  color: var(--uni-navy);
+}
+
+/* ---------- Buttons ---------- */
+.btn-primary {
+  --bs-btn-bg: var(--uni-navy);
+  --bs-btn-border-color: var(--uni-navy);
+  --bs-btn-hover-bg: var(--uni-navy-dark);
+  --bs-btn-hover-border-color: var(--uni-navy-dark);
+  --bs-btn-active-bg: var(--uni-navy-dark);
+  --bs-btn-active-border-color: var(--uni-navy-dark);
+  --bs-btn-disabled-bg: var(--uni-navy);
+  --bs-btn-disabled-border-color: var(--uni-navy);
+}
+
+.btn-outline-primary {
+  --bs-btn-color: var(--uni-navy);
+  --bs-btn-border-color: var(--uni-navy);
+  --bs-btn-hover-bg: var(--uni-navy);
+  --bs-btn-hover-border-color: var(--uni-navy);
+  --bs-btn-active-bg: var(--uni-navy-dark);
+  --bs-btn-active-border-color: var(--uni-navy-dark);
+}
+
+/* Gold "accent" button, e.g. for Check In */
+.btn-accent {
+  --bs-btn-color: var(--uni-navy);
+  --bs-btn-bg: var(--uni-gold);
+  --bs-btn-border-color: var(--uni-gold);
+  --bs-btn-hover-color: var(--uni-navy);
+  --bs-btn-hover-bg: var(--uni-gold-dark);
+  --bs-btn-hover-border-color: var(--uni-gold-dark);
+  --bs-btn-active-color: var(--uni-navy);
+  --bs-btn-active-bg: var(--uni-gold-dark);
+  --bs-btn-active-border-color: var(--uni-gold-dark);
+  font-weight: 600;
+}
+
+/* ---------- Tables ---------- */
+.uni-table thead th {
+  background-color: var(--uni-navy);
+  color: var(--uni-white);
+  white-space: nowrap;
+}
+
+/* ---------- Forms ---------- */
+.form-control:focus,
+.form-select:focus,
+.form-check-input:focus {
+  border-color: var(--uni-gold);
+  box-shadow: 0 0 0 0.2rem rgba(201, 162, 39, 0.35);
+}
+
+.form-check-input:checked {
+  background-color: var(--uni-navy);
+  border-color: var(--uni-navy);
+}
+
+/* ---------- Footer ---------- */
+.uni-footer {
+  background-color: var(--uni-navy);
+  color: var(--uni-white);
+  border-top: 4px solid var(--uni-gold);
+}
