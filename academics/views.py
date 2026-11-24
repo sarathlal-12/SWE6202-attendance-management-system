@@ -25,6 +25,7 @@ def catalogue(request):
         match = (Q(code__icontains=query) | Q(name__icontains=query) |
                  Q(course__code__icontains=query) | Q(course__name__icontains=query) |
                  Q(course__division__name__icontains=query))
+        # A numeric search can also match the module level exactly.
         if query.isascii() and query.isdigit() and len(query) <= 5:
             match |= Q(level=int(query))
         modules = modules.filter(match)
@@ -38,6 +39,7 @@ def catalogue(request):
 def edit(request, model, fields, pk=None):
     if not request.user.is_admin_role:
         raise PermissionDenied
+    # An existing record fills the edit form. An add form starts empty.
     instance = get_object_or_404(model, pk=pk) if pk is not None else None
     form_class = modelform_factory(model, fields=fields)
     form = form_class(request.POST if request.method == "POST" else None, instance=instance)
@@ -59,6 +61,7 @@ def remove(request, model, pk):
         try:
             item.delete()
         except ProtectedError:
+            # Keep the record and tell the admin why it could not be removed.
             messages.error(request, "This record is still in use. Reassign its linked records first.")
         else:
             messages.success(request, f"{model.__name__} removed.")

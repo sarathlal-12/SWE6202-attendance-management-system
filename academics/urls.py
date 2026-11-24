@@ -6,6 +6,7 @@ from .models import Course, Division, Module
 app_name = "academics"
 urlpatterns = [path("", views.catalogue, name="catalogue")]
 
+# Each route picks the model and the fields the form can change.
 for model, fields in (
     (Division, ["name"]),
     (Course, ["division", "code", "name"]),

@@ -13,6 +13,7 @@ class Division(models.Model):
 
 
 class Course(models.Model):
+    # Keep the division in place while it still has courses.
     division = models.ForeignKey(Division, on_delete=models.PROTECT, related_name="courses")
     code = models.CharField(max_length=20, unique=True)
     name = models.CharField(max_length=160)
@@ -26,6 +27,7 @@ class Course(models.Model):
 
 class Module(models.Model):
     course = models.ForeignKey(Course, on_delete=models.PROTECT, related_name="modules")
+    # The level belongs to this module in its course.
     level = models.PositiveSmallIntegerField("year / level", validators=[MinValueValidator(1)])
     code = models.CharField(max_length=20)
     name = models.CharField(max_length=160)
