@@ -6,6 +6,7 @@ from accounts.views import home
 
 urlpatterns = [
     path('', home, name='home'),
+    path('academics/', include('academics.urls')),
     path('admin/', admin.site.urls),
     # Django's built-in login/logout/password views.
     # Their page templates are added in SCRUM-12.

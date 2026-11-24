@@ -36,6 +36,7 @@
             {# Links that point to "#" are pages that later stories will build. #}
             {% if user.is_authenticated and user.is_admin_role %}
               <li class="nav-item"><a class="nav-link{% if current == 'home' %} active{% endif %}" {% if current == 'home' %}aria-current="page" {% endif %}href="{% url 'home' %}">Dashboard</a></li>
+              <li class="nav-item"><a class="nav-link" href="{% url 'academics:catalogue' %}">Academics</a></li>
               <li class="nav-item"><a class="nav-link" href="#">Timetable</a></li>
               <li class="nav-item"><a class="nav-link" href="#">Users</a></li>
               <li class="nav-item"><a class="nav-link" href="#">Reports</a></li>

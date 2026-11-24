@@ -63,6 +63,16 @@ python manage.py runserver
 
 Open http://127.0.0.1:8000/ for the site and http://127.0.0.1:8000/admin/ for the admin panel. Log in with the superuser you created (it gets the Administrator role).
 
+### Try the academic structure (SCRUM-14)
+
+1. Sign in at `/admin/` with your local Administrator account. If you do not have one yet, run `python manage.py createsuperuser`.
+2. Open `/academics/` or choose **Academics** in the menu.
+3. Add a division named `BCS`, then add a course named `BSc Software Engineering` with code `SWE` under that division.
+4. Add `Agile Programming` with code `SWE6202` to course `SWE` at level `6`. Search for `SWE6202` to check that the module appears.
+5. Try **Edit** and **Remove** with a spare division and course. Remove the course first, since a division cannot be removed while it still has courses.
+
+These records are example data. Enter them in your local database when testing the page.
+
 ### If something goes wrong
 
 | Error | Fix |
