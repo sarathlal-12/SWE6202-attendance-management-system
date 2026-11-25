@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Confirm removal{% endblock %}
+{% block content %}
+<h1>Remove {{ item }}?</h1>
+<form method="post">{% csrf_token %}
+  <button class="btn btn-danger" type="submit">Remove</button>
+  <a class="btn btn-outline-primary" href="{% url 'academics:catalogue' %}">Cancel</a>
+</form>
+{% endblock %}

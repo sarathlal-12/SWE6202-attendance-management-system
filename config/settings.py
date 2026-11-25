@@ -50,6 +50,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     # Our apps
     'accounts',
+    'academics',
     'core',  # shared layout helpers used by templates/partials (SCRUM-81)
 ]
 

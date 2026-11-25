@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Academic structure{% endblock %}
+{% block content %}
+<h1>Academic structure</h1>
+<form role="search" class="mb-4" method="get">
+  <label for="q">Search by name, code or level</label>
+  <div class="input-group">
+    <input class="form-control" id="q" name="q" value="{{ q }}" type="search">
+    <button class="btn btn-primary" type="submit">Search</button>
+    {% if q %}<a class="btn btn-outline-secondary" href="{% url 'academics:catalogue' %}">Clear</a>{% endif %}
+  </div>
+</form>
+<section class="mb-4">
+  <div class="d-flex justify-content-between align-items-center mb-2">
+    <h2>Divisions</h2>
+    <a class="btn btn-outline-primary" href="{% url 'academics:division-add' %}">Add division</a>
+  </div>
+  <div class="table-responsive"><table class="table" aria-label="Divisions">
+    <thead><tr><th scope="col">Name</th><th scope="col">Actions</th></tr></thead>
+    <tbody>{% for item in divisions %}
+      <tr><td>{{ item.name }}</td>
+        <td><a href="{% url 'academics:division-edit' item.pk %}">Edit</a> · <a href="{% url 'academics:division-remove' item.pk %}">Remove</a></td>
+      </tr>
+    {% empty %}<tr><td colspan="2">No divisions found.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+<section class="mb-4">
+  <div class="d-flex justify-content-between align-items-center mb-2">
+    <h2>Courses</h2>
+    <a class="btn btn-outline-primary" href="{% url 'academics:course-add' %}">Add course</a>
+  </div>
+  <div class="table-responsive"><table class="table" aria-label="Courses">
+    <thead><tr><th scope="col">Division</th><th scope="col">Code</th><th scope="col">Name</th><th scope="col">Actions</th></tr></thead>
+    <tbody>{% for item in courses %}
+      <tr><td>{{ item.division }}</td><td>{{ item.code }}</td><td>{{ item.name }}</td>
+        <td><a href="{% url 'academics:course-edit' item.pk %}">Edit</a> · <a href="{% url 'academics:course-remove' item.pk %}">Remove</a></td>
+      </tr>
+    {% empty %}<tr><td colspan="4">No courses found.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+<section class="mb-4">
+  <div class="d-flex justify-content-between align-items-center mb-2">
+    <h2>Modules</h2>
+    <a class="btn btn-outline-primary" href="{% url 'academics:module-add' %}">Add module</a>
+  </div>
+  <div class="table-responsive"><table class="table" aria-label="Modules">
+    <thead><tr><th scope="col">Course</th><th scope="col">Level</th><th scope="col">Code</th><th scope="col">Name</th><th scope="col">Actions</th></tr></thead>
+    <tbody>{% for item in modules %}
+      <tr><td>{{ item.course }}</td><td>{{ item.level }}</td><td>{{ item.code }}</td><td>{{ item.name }}</td>
+        <td><a href="{% url 'academics:module-edit' item.pk %}">Edit</a></td>
+      </tr>
+    {% empty %}<tr><td colspan="5">No modules found.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endblock %}
