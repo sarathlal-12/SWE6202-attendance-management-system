@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Staff home{% endblock %}
+{% block content %}
+<h1>Staff home</h1>
+<p class="lead">Welcome, {{ user.get_full_name|default:user.username }}.</p>
+<p>Your classes and attendance tools will appear here.</p>
+{% endblock %}

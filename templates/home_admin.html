@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Administrator home{% endblock %}
+{% block content %}
+<h1>Administrator home</h1>
+<p class="lead">Welcome, {{ user.get_full_name|default:user.username }}.</p>
+{% include "partials/button.html" with text="Manage users" href="/users/" only %}
+{% endblock %}
