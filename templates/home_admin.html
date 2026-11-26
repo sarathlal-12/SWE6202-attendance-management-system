@@ -3,5 +3,6 @@
 {% block content %}
 <h1>Administrator home</h1>
 <p class="lead">Welcome, {{ user.get_full_name|default:user.username }}.</p>
-{% include "partials/button.html" with text="Manage users" href="/users/" only %}
+{% url 'accounts:user-list' as users_href %}
+{% include "partials/button.html" with text="Manage users" href=users_href only %}
 {% endblock %}
