@@ -42,15 +42,56 @@ class User(AbstractUser):
         help_text='Only for staff.',
     )
 
+    division = models.ForeignKey(
+        'academics.Division', null=True, blank=True, on_delete=models.PROTECT,
+        related_name='coordinators', help_text='For academic coordinators.',
+    )
+    course = models.ForeignKey(
+        'academics.Course', null=True, blank=True, on_delete=models.PROTECT,
+        related_name='people', help_text='For course managers and students.',
+    )
+    year = models.PositiveSmallIntegerField(
+        null=True, blank=True, help_text='For students.',
+    )
+
     objects = AttendanceUserManager()
 
     def clean(self):
-        """Staff must have a level; administrators and students must not."""
+        """Each role must have exactly the fields that belong to it."""
         super().clean()
-        if self.role == self.Role.STAFF and not self.staff_level:
-            raise ValidationError({'staff_level': 'Choose a level for this staff member.'})
-        if self.role != self.Role.STAFF and self.staff_level:
-            raise ValidationError({'staff_level': 'Only staff have a level.'})
+        errors = {}
+        is_staff = self.role == self.Role.STAFF
+        is_student = self.role == self.Role.STUDENT
+
+        # Staff need a level. Admins and students must not have one.
+        if is_staff and not self.staff_level:
+            errors['staff_level'] = 'Choose a level for this staff member.'
+        if not is_staff and self.staff_level:
+            errors['staff_level'] = 'Only staff have a level.'
+
+        # Who needs a division, and who needs a course.
+        needs_division = is_staff and self.staff_level == self.StaffLevel.COORDINATOR
+        needs_course = (
+            (is_staff and self.staff_level == self.StaffLevel.COURSE_MANAGER) or is_student
+        )
+
+        if needs_division and not self.division:
+            errors['division'] = 'Choose the division this coordinator looks after.'
+        if not needs_division and self.division:
+            errors['division'] = 'Only academic coordinators have a division.'
+        if needs_course and not self.course:
+            errors['course'] = 'Choose a course.'
+        if not needs_course and self.course:
+            errors['course'] = 'Only course managers and students have a course.'
+
+        # Year is only for students.
+        if is_student and not self.year:
+            errors['year'] = "Enter the student's year."
+        if not is_student and self.year:
+            errors['year'] = 'Only students have a year.'
+
+        if errors:
+            raise ValidationError(errors)
 
     # Short helpers so views and templates can say `user.is_lecturer`.
     @property

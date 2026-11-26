@@ -1,3 +1,4 @@
+from academics.models import Course, Division
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
@@ -74,3 +75,57 @@ class HomePageTests(TestCase):
         response = self.client.get(reverse('home'))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'Attendance Management System')
+
+
+class UserManagementTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.admin = User.objects.create_user('boss', password=PASSWORD, role=User.Role.ADMIN)
+        cls.division = Division.objects.create(name='BCS')
+        cls.course = Course.objects.create(division=cls.division, code='SWE', name='Software Engineering')
+
+    def setUp(self):
+        self.client.force_login(self.admin)
+
+    def test_admin_adds_a_student(self):
+        data = {'username': 'stud1', 'first_name': 'Sam', 'last_name': 'Lee', 'email': '',
+                'role': User.Role.STUDENT, 'staff_level': '', 'division': '',
+                'course': self.course.pk, 'year': 2,
+                'password1': PASSWORD, 'password2': PASSWORD}
+        self.assertRedirects(self.client.post(reverse('accounts:user-add'), data),
+                             reverse('accounts:user-list'))
+        self.assertEqual(User.objects.get(username='stud1').course, self.course)
+
+    def test_student_without_course_is_rejected(self):
+        data = {'username': 'stud2', 'role': User.Role.STUDENT,
+                'password1': PASSWORD, 'password2': PASSWORD}
+        self.assertEqual(self.client.post(reverse('accounts:user-add'), data).status_code, 200)
+        self.assertFalse(User.objects.filter(username='stud2').exists())
+
+    def test_admin_switches_an_account_off(self):
+        user = User.objects.create_user('lec1', password=PASSWORD, role=User.Role.STAFF,
+                                        staff_level=User.StaffLevel.LECTURER)
+        data = {'username': 'lec1', 'role': User.Role.STAFF,
+                'staff_level': User.StaffLevel.LECTURER}  # is_active left out = off
+        self.client.post(reverse('accounts:user-edit', args=[user.pk]), data)
+        user.refresh_from_db()
+        self.assertFalse(user.is_active)
+
+    def test_each_role_sees_its_own_home_page(self):
+        self.assertContains(self.client.get(reverse('home')), 'Administrator home')
+        lecturer = User.objects.create_user('lec2', role=User.Role.STAFF,
+                                            staff_level=User.StaffLevel.LECTURER)
+        self.client.force_login(lecturer)
+        self.assertContains(self.client.get(reverse('home')), 'Staff home')
+        student = User.objects.create_user('stud3', role=User.Role.STUDENT)
+        self.client.force_login(student)
+        self.assertContains(self.client.get(reverse('home')), 'Student home')
+
+    def test_only_administrators_can_manage_users(self):
+        self.client.logout()
+        self.assertEqual(self.client.get(reverse('accounts:user-list')).status_code, 302)
+        for role in [User.Role.STUDENT, User.Role.STAFF]:
+            user = User.objects.create_user(role.lower(), role=role)
+            self.client.force_login(user)
+            self.assertEqual(self.client.get(reverse('accounts:user-list')).status_code, 403)
+            self.assertEqual(self.client.get(reverse('accounts:user-add')).status_code, 403)

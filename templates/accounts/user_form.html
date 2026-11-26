@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<h1>{{ title }}</h1>
+{% include "partials/form.html" with form=form submit_text="Save user" cancel_href="/users/" %}
+{% endblock %}
