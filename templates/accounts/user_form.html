@@ -2,5 +2,6 @@
 {% block title %}{{ title }}{% endblock %}
 {% block content %}
 <h1>{{ title }}</h1>
-{% include "partials/form.html" with form=form submit_text="Save user" cancel_href="/users/" %}
+{% url 'accounts:user-list' as cancel_href %}
+{% include "partials/form.html" with form=form submit_text="Save user" cancel_href=cancel_href %}
 {% endblock %}
