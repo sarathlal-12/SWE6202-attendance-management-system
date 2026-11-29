@@ -71,10 +71,11 @@ class UserModelTests(TestCase):
 
 
 class HomePageTests(TestCase):
-    def test_home_page_loads(self):
-        response = self.client.get(reverse('home'))
-        self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'Attendance Management System')
+    def test_home_page_sends_logged_out_visitors_to_login(self):
+        # SCRUM-12: a visitor who is not logged in lands on the login page.
+        response = self.client.get(reverse('home'), follow=True)
+        self.assertRedirects(response, f"{reverse('login')}?next=/")
+        self.assertContains(response, '<h1>Log in</h1>')
 
 
 class UserManagementTests(TestCase):
@@ -129,3 +130,69 @@ class UserManagementTests(TestCase):
             self.client.force_login(user)
             self.assertEqual(self.client.get(reverse('accounts:user-list')).status_code, 403)
             self.assertEqual(self.client.get(reverse('accounts:user-add')).status_code, 403)
+
+
+class LoginLogoutTests(TestCase):
+    """SCRUM-12: log in with your own username and password, and log out."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.user = User.objects.create_user('lect1', password=PASSWORD, first_name='Sara',
+                                            last_name='Malik', role=User.Role.STAFF,
+                                            staff_level=User.StaffLevel.LECTURER)
+
+    def test_login_page_shows_the_form(self):
+        page = self.client.get(reverse('login'))
+        self.assertEqual(page.status_code, 200)
+        self.assertContains(page, 'name="username"')
+        self.assertContains(page, 'name="password"')
+        self.assertContains(page, 'Ask the administrator')
+
+    def test_correct_password_logs_in_and_goes_to_own_home(self):
+        response = self.client.post(reverse('login'), {'username': 'lect1', 'password': PASSWORD},
+                                    follow=True)
+        self.assertRedirects(response, reverse('home'))
+        self.assertContains(response, 'Staff home')
+        self.assertContains(response, 'Sara Malik (Staff)')
+
+    def test_wrong_password_shows_a_message_and_does_not_log_in(self):
+        response = self.client.post(reverse('login'), {'username': 'lect1', 'password': 'wrong'})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Please enter a correct username and password')
+        self.assertNotIn('_auth_user_id', self.client.session)
+
+    def test_switched_off_account_cannot_log_in(self):
+        User.objects.filter(pk=self.user.pk).update(is_active=False)
+        self.client.post(reverse('login'), {'username': 'lect1', 'password': PASSWORD})
+        self.assertNotIn('_auth_user_id', self.client.session)
+
+    def test_log_out_from_any_page(self):
+        self.client.force_login(self.user)
+        page = self.client.get(reverse('home'))
+        self.assertContains(page, f'action="{reverse("logout")}"')
+        self.assertContains(page, '>Log out</button>')
+        response = self.client.post(reverse('logout'))
+        self.assertRedirects(response, reverse('login'))
+        self.assertNotIn('_auth_user_id', self.client.session)
+
+    def test_every_page_needs_a_login_except_the_login_page(self):
+        for url in [reverse('home'), reverse('accounts:user-list'), reverse('academics:catalogue'),
+                    reverse('enrolments:overview')]:
+            with self.subTest(url=url):
+                response = self.client.get(url)
+                self.assertRedirects(response, f"{reverse('login')}?next={url}",
+                                     fetch_redirect_response=False)
+
+    def test_after_login_you_go_back_to_the_page_you_asked_for(self):
+        admin = User.objects.create_user('boss', password=PASSWORD, role=User.Role.ADMIN)
+        url = reverse('accounts:user-list')
+        response = self.client.post(f"{reverse('login')}?next={url}",
+                                    {'username': admin.username, 'password': PASSWORD})
+        self.assertRedirects(response, url)
+
+    def test_logged_in_user_is_sent_away_from_the_login_page(self):
+        self.client.force_login(self.user)
+        self.assertRedirects(self.client.get(reverse('login')), reverse('home'))
+
+    def test_no_email_password_reset_page(self):
+        self.assertEqual(self.client.get('/accounts/password_reset/').status_code, 404)
