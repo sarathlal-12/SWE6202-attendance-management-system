@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Enrolments{% endblock %}
+{% block content %}
+<h1>Enrolments</h1>
+<p>Choose the modules each student takes, or open a module to see its class list.
+  A student's course and year are set on the <a href="{% url 'accounts:user-list' %}">Users</a> page.</p>
+<form role="search" class="mb-4" method="get">
+  <label for="q">Search by student, module or course</label>
+  <div class="input-group">
+    <input class="form-control" id="q" name="q" value="{{ q }}" type="search">
+    <button class="btn btn-primary" type="submit">Search</button>
+    {% if q %}<a class="btn btn-outline-secondary" href="{% url 'enrolments:overview' %}">Clear</a>{% endif %}
+  </div>
+</form>
+<section class="mb-4">
+  <h2>Students</h2>
+  <div class="table-responsive"><table class="table" aria-label="Students">
+    <thead><tr><th scope="col">Username</th><th scope="col">Name</th><th scope="col">Course</th><th scope="col">Year</th><th scope="col">Modules</th><th scope="col">Actions</th></tr></thead>
+    <tbody>{% for s in students %}
+      <tr><td>{{ s.username }}</td><td>{{ s.get_full_name }}</td><td>{{ s.course.code|default:"—" }}</td>
+        <td>{{ s.year|default:"—" }}</td><td>{{ s.module_count }}</td>
+        <td><a href="{% url 'enrolments:student-modules' s.pk %}">Choose modules</a></td></tr>
+    {% empty %}<tr><td colspan="6">No students found.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+<section class="mb-4">
+  <h2>Modules</h2>
+  <div class="table-responsive"><table class="table" aria-label="Modules">
+    <thead><tr><th scope="col">Course</th><th scope="col">Level</th><th scope="col">Code</th><th scope="col">Name</th><th scope="col">Students</th><th scope="col">Actions</th></tr></thead>
+    <tbody>{% for m in modules %}
+      <tr><td>{{ m.course.code }}</td><td>{{ m.level }}</td><td>{{ m.code }}</td><td>{{ m.name }}</td>
+        <td>{{ m.student_count }}</td>
+        <td><a href="{% url 'enrolments:module-students' m.pk %}">Class list</a></td></tr>
+    {% empty %}<tr><td colspan="6">No modules found.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endblock %}

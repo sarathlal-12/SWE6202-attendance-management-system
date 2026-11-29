@@ -8,6 +8,7 @@ urlpatterns = [
     path('', home, name='home'),
     path('academics/', include('academics.urls')),
     path('admin/', admin.site.urls),
+    path('enrolments/', include('enrolments.urls')),
     path('users/', include('accounts.urls')),
     # Django's built-in login/logout/password views.
     # Their page templates are added in SCRUM-12.

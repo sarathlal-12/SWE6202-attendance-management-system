@@ -51,6 +51,7 @@ INSTALLED_APPS = [
     # Our apps
     'accounts',
     'academics',
+    'enrolments',  # students on modules (SCRUM-23)
     'core',  # shared layout helpers used by templates/partials (SCRUM-81)
 ]
 

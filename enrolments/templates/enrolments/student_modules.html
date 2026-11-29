@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Choose modules{% endblock %}
+{% block content %}
+<h1>Modules for {{ student.get_full_name|default:student.username }}</h1>
+<p>Course: <strong>{{ student.course }}</strong> · Year: <strong>{{ student.year }}</strong>
+  · <a href="{% url 'accounts:user-edit' student.pk %}">Change course or year</a></p>
+{% url 'enrolments:overview' as back %}
+{% include "partials/form.html" with form=form submit_text="Save modules" cancel_href=back %}
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}{{ module.code }} class list{% endblock %}
+{% block content %}
+<h1>{{ module.code }} — {{ module.name }}</h1>
+<p>Course: {{ module.course }} · Level {{ module.level }} · <a href="{% url 'enrolments:overview' %}">Back to enrolments</a></p>
+<section class="mb-4">
+  <h2>Enrolled students ({{ enrolments|length }})</h2>
+  <div class="table-responsive"><table class="table" aria-label="Enrolled students">
+    <thead><tr><th scope="col">Username</th><th scope="col">Name</th><th scope="col">Year</th><th scope="col">Enrolled on</th><th scope="col">Actions</th></tr></thead>
+    <tbody>{% for e in enrolments %}
+      <tr><td>{{ e.student.username }}</td><td>{{ e.student.get_full_name }}</td><td>{{ e.student.year }}</td>
+        <td>{{ e.enrolled_on|date:"j M Y" }}</td>
+        <td><form method="post" action="{% url 'enrolments:remove' e.pk %}">{% csrf_token %}
+          <button class="btn btn-sm btn-outline-danger" type="submit">Remove</button></form></td></tr>
+    {% empty %}<tr><td colspan="5">No students on this module yet.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+<section class="mb-4">
+  <h2>Add students</h2>
+  {% if form.fields.students.queryset.exists %}
+    {% include "partials/form.html" with form=form submit_text="Add students" %}
+  {% else %}
+    <p>Every active student on {{ module.course.code }} is already on this module.</p>
+  {% endif %}
+</section>
+{% endblock %}
