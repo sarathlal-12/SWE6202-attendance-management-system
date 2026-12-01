@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Remove {{ what }}{% endblock %}
+{% block content %}
+<h1>Remove this {{ what }}?</h1>
+<p class="lead">{{ item }}</p>
+<form method="post" class="d-flex flex-wrap gap-2">{% csrf_token %}
+  {% include "partials/button.html" with text="Remove" style="danger" only %}
+  {% url 'academics:timetable' as back %}
+  {% include "partials/button.html" with text="Cancel" href=back style="outline-primary" only %}
+</form>
+{% endblock %}

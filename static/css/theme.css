@@ -106,6 +106,12 @@ h1, h2, h3 {
 }
 
 /* ---------- Tables ---------- */
+/* Table cells wrap only between words; a wide table scrolls inside its .table-responsive box. */
+.table-responsive .table th,
+.table-responsive .table td {
+  overflow-wrap: normal;
+}
+
 .uni-table thead th {
   background-color: var(--uni-navy);
   color: var(--uni-white);

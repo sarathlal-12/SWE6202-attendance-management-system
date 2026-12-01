@@ -73,6 +73,17 @@ Open http://127.0.0.1:8000/ for the site and http://127.0.0.1:8000/admin/ for th
 
 These records are example data. Enter them in your local database when testing the page.
 
+### Try the class timetable (SCRUM-15)
+
+1. Log in as an Administrator and choose **Timetable** in the menu (`/academics/timetable/`).
+2. Under **Rooms**, click **Add room** and add `B-204` and `Lab 3`.
+3. In **Users**, make sure there is a staff member whose level is **Lecturer**. Only Lecturer-level staff can teach a class.
+4. Click **Add class**: pick module `SWE6202`, a date, 09:00 to 11:00, room `B-204` and the lecturer. Set **Repeat weekly for** to `12` to add the same class for 12 weeks in one go.
+5. Try adding another class in `B-204` at 10:00 on the same day. It is refused with "Room B-204 is already booked". The same happens if the lecturer is already teaching then. Back-to-back classes (09:00–11:00, then 11:00–13:00) are fine.
+6. Use **Edit** and **Remove** on a class. A room that still has classes cannot be removed.
+
+Teammates: other apps can use the timetable through `academics.models.ClassSession` (fields `module`, `date`, `start_time`, `end_time`, `room`, `lecturer`), for example to take attendance for one class.
+
 ### If something goes wrong
 
 | Error | Fix |

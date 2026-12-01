@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <h1>{{ title }}</h1>
+    {% url 'academics:timetable' as back %}
+    {% include "partials/form.html" with form=form cancel_href=back %}
+  </div>
+</div>
+{% endblock %}
