@@ -84,6 +84,15 @@ These records are example data. Enter them in your local database when testing t
 
 Teammates: other apps can use the timetable through `academics.models.ClassSession` (fields `module`, `date`, `start_time`, `end_time`, `room`, `lecturer`), for example to take attendance for one class.
 
+### Try the staff area (SCRUM-24)
+
+1. As an Administrator, use **Users** to create a Lecturer, a Course Manager assigned to a course, and an Academic Coordinator assigned to a division. Use **Academics** to set up their course, division and modules.
+2. In **Timetable**, assign the Lecturer to a class. In **Enrolments**, enrol a student on the class's module.
+3. Sign in as the Lecturer, open **My Classes**, and choose **View students** next to the class. The list is based on module enrolments and the students' current course. A link to another lecturer's class returns 404.
+4. Sign in as the Course Manager and open **My Area** to see all modules in the assigned course and their lecturers. Sign in as the Academic Coordinator and open **My Area** to see the courses, managers, modules and lecturers in the assigned division.
+
+No new database migration is required for this feature.
+
 ### If something goes wrong
 
 | Error | Fix |
