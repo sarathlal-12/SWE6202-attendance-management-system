@@ -82,6 +82,15 @@ class StaffAreaTests(TestCase):
         self.assertNotContains(response, "OnlySurveyStudent")
         self.assertEqual(self.client.get(outside).status_code, 404)
 
+    def test_student_who_changed_course_is_hidden_from_old_roster(self):
+        self.student.course = self.outside.course
+        self.student.save(update_fields=["course"])
+        self.assertTrue(Enrolment.objects.filter(student=self.student, module=self.first).exists())
+
+        self.client.force_login(self.lecturer)
+        url = reverse("academics:staff-class-students", args=[self.own_class.pk])
+        self.assertNotContains(self.client.get(url), self.student.username)
+
     def test_manager_sees_all_modules_in_assigned_course_and_their_lecturers(self):
         self.client.force_login(self.manager)
         response = self.client.get(reverse("academics:staff-area"))

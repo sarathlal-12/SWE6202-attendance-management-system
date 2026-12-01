@@ -65,9 +65,11 @@ def staff_class_students(request, pk):
 
     # Look the class up within the lecturer's timetable, including for direct URL visits.
     session = get_object_or_404(lecturer_classes(request.user), pk=pk)
-    enrolments = session.module.enrolments.filter(student__role=User.Role.STUDENT).select_related(
-        "student"
-    ).order_by("student__last_name", "student__first_name", "student__username")
+    # A programme transfer can leave an old enrolment in place.
+    enrolments = session.module.enrolments.filter(
+        student__role=User.Role.STUDENT,
+        student__course_id=session.module.course_id,
+    ).select_related("student").order_by("student__last_name", "student__first_name", "student__username")
     return render(request, "academics/staff_class_students.html", {
         "session": session,
         "enrolments": enrolments,
