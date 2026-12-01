@@ -1,10 +1,14 @@
 from django.urls import path
 
-from . import views
+from . import staff_views, views
 from .models import Course, Division, Module
 
 app_name = "academics"
 urlpatterns = [path("", views.catalogue, name="catalogue")]
+urlpatterns += [
+    path("staff/", staff_views.staff_area, name="staff-area"),
+    path("staff/classes/<int:pk>/", staff_views.staff_class_students, name="staff-class-students"),
+]
 
 # Each route picks the model and the fields the form can change.
 for model, fields in (

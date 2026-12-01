@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Class students{% endblock %}
+{% block content %}
+<h1>Class students</h1>
+<p>{{ session.module }} · {{ session.date|date:"d M Y" }} · {{ session.time_range }} · {{ session.room }}</p>
+<ul>
+  {% for enrolment in enrolments %}
+    <li>{% if enrolment.student.get_full_name %}{{ enrolment.student.get_full_name }} ({% endif %}{{ enrolment.student.username }}{% if enrolment.student.get_full_name %}){% endif %}</li>
+  {% empty %}
+    <li>No students enrolled in this module.</li>
+  {% endfor %}
+</ul>
+<a href="{% url 'academics:staff-area' %}">Back to my classes</a>
+{% endblock %}
