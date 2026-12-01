@@ -1,5 +1,6 @@
 """Top-level URL routes for the Attendance Management System."""
 from django.contrib import admin
+from django.contrib.auth import views as auth_views
 from django.urls import include, path
 
 from accounts.views import home
@@ -10,7 +11,9 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('enrolments/', include('enrolments.urls')),
     path('users/', include('accounts.urls')),
-    # Django's built-in login/logout/password views.
-    # Their page templates are added in SCRUM-12.
-    path('accounts/', include('django.contrib.auth.urls')),
+    # SCRUM-12: log in and log out. There is no email password reset;
+    # an Administrator sets a new password on the Users page instead.
+    path('accounts/login/', auth_views.LoginView.as_view(redirect_authenticated_user=True),
+         name='login'),
+    path('accounts/logout/', auth_views.LogoutView.as_view(), name='logout'),
 ]

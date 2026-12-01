@@ -51,8 +51,7 @@
               <li class="nav-item"><a class="nav-link" href="#">Check In</a></li>
             {% else %}
               <li class="nav-item"><a class="nav-link{% if current == 'home' %} active{% endif %}" {% if current == 'home' %}aria-current="page" {% endif %}href="{% url 'home' %}">Home</a></li>
-              {# The login page is built in SCRUM-12. #}
-              <li class="nav-item"><a class="nav-link" href="#">Login</a></li>
+              <li class="nav-item"><a class="nav-link{% if current == 'login' %} active{% endif %}" {% if current == 'login' %}aria-current="page" {% endif %}href="{% url 'login' %}">Login</a></li>
             {% endif %}
           </ul>
           {% endwith %}
@@ -60,6 +59,11 @@
             <span class="navbar-text ms-lg-3 small">
               {{ user.get_full_name|default:user.username }} ({{ user.get_role_display }})
             </span>
+            {# Logging out must be a POST (Django 5), so it is a small form. #}
+            <form method="post" action="{% url 'logout' %}" class="ms-lg-3 my-2 my-lg-0">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-sm btn-outline-light">Log out</button>
+            </form>
           {% endif %}
         </div>
       </div>

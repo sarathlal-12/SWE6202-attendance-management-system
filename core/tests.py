@@ -2,6 +2,7 @@
 from django import forms
 from django.contrib import messages
 from django.contrib.auth import get_user_model
+from django.contrib.auth.decorators import login_not_required
 from django.shortcuts import render
 from django.template.loader import render_to_string
 from django.test import RequestFactory, TestCase, override_settings
@@ -18,6 +19,7 @@ HTMX = 'htmx.org@1.9.12/dist/htmx.min.js'
 
 # ---- A tiny view and URL list used only by these tests -------------------------
 
+@login_not_required
 def page_with_messages(request):
     messages.success(request, 'Attendance saved.')
     messages.error(request, 'Something went wrong.')
@@ -39,8 +41,9 @@ class SampleForm(forms.Form):
 # ---- Tests ---------------------------------------------------------------------
 
 class BasePageTests(TestCase):
+    # Logged out, the only open page is the login page (SCRUM-12). It uses base.html.
     def test_base_page_loads_with_university_name_and_footer(self):
-        response = self.client.get(reverse('home'))
+        response = self.client.get(reverse('login'))
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, 'base.html')
         self.assertContains(response, 'University of Greater Manchester – Academic Centre RAK')
@@ -48,21 +51,21 @@ class BasePageTests(TestCase):
         self.assertContains(response, '&copy; 2026 SWE6202 Group 4')
 
     def test_page_title_block(self):
-        response = self.client.get(reverse('home'))
-        self.assertContains(response, '<title>Home · UoGM RAK</title>', html=False)
+        response = self.client.get(reverse('login'))
+        self.assertContains(response, '<title>Log in · UoGM RAK</title>', html=False)
 
     def test_theme_css_is_loaded(self):
-        response = self.client.get(reverse('home'))
+        response = self.client.get(reverse('login'))
         self.assertContains(response, '/static/css/theme.css', count=1)
 
     def test_mobile_layout_pieces_are_present(self):
-        response = self.client.get(reverse('home'))
+        response = self.client.get(reverse('login'))
         self.assertContains(response, 'name="viewport" content="width=device-width, initial-scale=1"')
         self.assertContains(response, 'navbar-expand-lg')   # menu collapses below laptop width
         self.assertContains(response, 'navbar-toggler')     # the "hamburger" button on phones
 
     def test_each_library_is_included_exactly_once(self):
-        response = self.client.get(reverse('home'))
+        response = self.client.get(reverse('login'))
         for library in (BOOTSTRAP_CSS, BOOTSTRAP_JS, CHART_JS, HTMX):
             with self.subTest(library=library):
                 self.assertContains(response, library, count=1)
@@ -75,7 +78,7 @@ class RoleMenuTests(TestCase):
         return self.client.get(reverse('home'))
 
     def test_logged_out_menu(self):
-        response = self.client.get(reverse('home'))
+        response = self.client.get(reverse('login'))
         self.assertContains(response, '>Home</a>')
         self.assertContains(response, '>Login</a>')
         self.assertNotContains(response, '>Dashboard</a>')
@@ -117,7 +120,7 @@ class MessagesTests(TestCase):
         self.assertContains(response, 'alert alert-danger')  # "error" is shown red
 
     def test_no_message_box_when_there_are_no_messages(self):
-        response = self.client.get(reverse('home'))
+        response = self.client.get(reverse('login'))
         self.assertNotContains(response, 'uni-messages')
 
 
