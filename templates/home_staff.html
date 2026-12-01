@@ -3,5 +3,12 @@
 {% block content %}
 <h1>Staff home</h1>
 <p class="lead">Welcome, {{ user.get_full_name|default:user.username }}.</p>
-<p>Your classes and attendance tools will appear here.</p>
+{% url 'academics:staff-area' as staff_area_url %}
+{% if user.is_lecturer %}
+  {% include "partials/button.html" with text="My modules and classes" href=staff_area_url only %}
+{% elif user.is_course_manager and user.course_id or user.is_coordinator and user.division_id %}
+  {% include "partials/button.html" with text="My academic area" href=staff_area_url only %}
+{% else %}
+  <p>Ask an administrator to check your staff assignment.</p>
+{% endif %}
 {% endblock %}

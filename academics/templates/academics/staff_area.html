@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}My academic area{% endblock %}
+{% block content %}
+{% if user.is_lecturer %}
+  <h1>My modules and classes</h1>
+  <h2 class="h4 mt-4">Modules</h2>
+  <ul>
+    {% for module in modules %}
+      <li>{{ module }} ({{ module.course.code }}, level {{ module.level }})</li>
+    {% empty %}
+      <li>No teaching modules assigned.</li>
+    {% endfor %}
+  </ul>
+  <h2 class="h4 mt-4">Classes</h2>
+  <div class="table-responsive">
+    <table class="table" aria-label="My classes">
+      <thead><tr><th scope="col">Module</th><th scope="col">Date</th><th scope="col">Time</th><th scope="col">Room</th><th scope="col">Students</th></tr></thead>
+      <tbody>
+        {% for session in classes %}
+          <tr>
+            <td>{{ session.module }}</td>
+            <td>{{ session.date|date:"d M Y" }}</td>
+            <td>{{ session.time_range }}</td>
+            <td>{{ session.room }}</td>
+            <td><a href="{% url 'academics:staff-class-students' session.pk %}">View students</a></td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5">No classes assigned.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  {% if user.is_coordinator %}<h1>My division: {{ user.division }}</h1>{% else %}<h1>My course: {{ user.course }}</h1>{% endif %}
+  {% for section in course_sections %}
+    <section class="mt-4">
+      {% if user.is_coordinator %}
+        <h2 class="h4">{{ section.course }}</h2>
+        <p>Course managers:
+          {% for manager in section.course.staff_managers %}
+            {{ manager.get_full_name|default:manager.username }}{% if not forloop.last %}, {% endif %}
+          {% empty %}None assigned.{% endfor %}
+        </p>
+      {% else %}
+        <h2 class="h4">Modules</h2>
+      {% endif %}
+      <div class="table-responsive">
+        <table class="table" aria-label="Modules for {{ section.course.code }}">
+          <thead><tr><th scope="col">Module</th><th scope="col">Level</th><th scope="col">Lecturers</th></tr></thead>
+          <tbody>
+            {% for module, lecturers in section.modules %}
+              <tr>
+                <td>{{ module }}</td>
+                <td>{{ module.level }}</td>
+                <td>{% for lecturer in lecturers %}{{ lecturer.get_full_name|default:lecturer.username }}{% if not forloop.last %}, {% endif %}{% empty %}None assigned.{% endfor %}</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="3">No modules in this course.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  {% empty %}
+    <p>No courses in this division.</p>
+  {% endfor %}
+{% endif %}
+{% endblock %}

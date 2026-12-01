@@ -43,8 +43,12 @@
               <li class="nav-item"><a class="nav-link" href="#">Reports</a></li>
             {% elif user.is_authenticated and user.is_staff_member %}
               <li class="nav-item"><a class="nav-link{% if current == 'home' %} active{% endif %}" {% if current == 'home' %}aria-current="page" {% endif %}href="{% url 'home' %}">Dashboard</a></li>
-              <li class="nav-item"><a class="nav-link" href="#">My Classes</a></li>
-              <li class="nav-item"><a class="nav-link" href="#">Take Attendance</a></li>
+              {% if user.is_lecturer %}
+                <li class="nav-item"><a class="nav-link" href="{% url 'academics:staff-area' %}">My Classes</a></li>
+                <li class="nav-item"><a class="nav-link" href="#">Take Attendance</a></li>
+              {% elif user.is_course_manager or user.is_coordinator %}
+                <li class="nav-item"><a class="nav-link" href="{% url 'academics:staff-area' %}">My Area</a></li>
+              {% endif %}
             {% elif user.is_authenticated and user.is_student %}
               <li class="nav-item"><a class="nav-link{% if current == 'home' %} active{% endif %}" {% if current == 'home' %}aria-current="page" {% endif %}href="{% url 'home' %}">Dashboard</a></li>
               <li class="nav-item"><a class="nav-link" href="#">My Attendance</a></li>
