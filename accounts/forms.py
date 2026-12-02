@@ -10,7 +10,7 @@ class UserEditForm(forms.ModelForm):
     class Meta:
         model = User
         fields = ['first_name', 'last_name', 'username', 'email',
-                  'role', 'staff_level', 'division', 'course', 'year', 'is_active']
+                  'role', 'staff_level', 'division', 'course', 'year', 'student_id', 'is_active']
         labels = {'is_active': 'Account is active (untick to switch off)'}
 
 
@@ -20,4 +20,4 @@ class UserCreateForm(UserCreationForm):
     class Meta(UserCreationForm.Meta):
         model = User
         fields = ['first_name', 'last_name', 'username', 'email',
-                  'role', 'staff_level', 'division', 'course', 'year']
+                  'role', 'staff_level', 'division', 'course', 'year', 'student_id']

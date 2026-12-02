@@ -45,7 +45,7 @@
               <li class="nav-item"><a class="nav-link{% if current == 'home' %} active{% endif %}" {% if current == 'home' %}aria-current="page" {% endif %}href="{% url 'home' %}">Dashboard</a></li>
               {% if user.is_lecturer %}
                 <li class="nav-item"><a class="nav-link" href="{% url 'academics:staff-area' %}">My Classes</a></li>
-                <li class="nav-item"><a class="nav-link" href="#">Take Attendance</a></li>
+                <li class="nav-item"><a class="nav-link{% if current == 'today' or current == 'sheet' %} active{% endif %}" {% if current == 'today' or current == 'sheet' %}aria-current="page" {% endif %}href="{% url 'attendance:today' %}">Take Attendance</a></li>
               {% elif user.is_course_manager or user.is_coordinator %}
                 <li class="nav-item"><a class="nav-link" href="{% url 'academics:staff-area' %}">My Area</a></li>
               {% endif %}
