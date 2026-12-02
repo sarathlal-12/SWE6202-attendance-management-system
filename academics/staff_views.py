@@ -13,6 +13,15 @@ def lecturer_classes(lecturer):
     return ClassSession.objects.filter(lecturer=lecturer).select_related("module__course", "room")
 
 
+def class_enrolments(session):
+    """The students of one class. Also used by the attendance sheet (SCRUM-16)."""
+    # A programme transfer can leave an old enrolment in place.
+    return session.module.enrolments.filter(
+        student__role=User.Role.STUDENT,
+        student__course_id=session.module.course_id,
+    ).select_related("student").order_by("student__last_name", "student__first_name", "student__username")
+
+
 @login_required
 @require_safe
 def staff_area(request):
@@ -65,12 +74,7 @@ def staff_class_students(request, pk):
 
     # Look the class up within the lecturer's timetable, including for direct URL visits.
     session = get_object_or_404(lecturer_classes(request.user), pk=pk)
-    # A programme transfer can leave an old enrolment in place.
-    enrolments = session.module.enrolments.filter(
-        student__role=User.Role.STUDENT,
-        student__course_id=session.module.course_id,
-    ).select_related("student").order_by("student__last_name", "student__first_name", "student__username")
     return render(request, "academics/staff_class_students.html", {
         "session": session,
-        "enrolments": enrolments,
+        "enrolments": class_enrolments(session),
     })

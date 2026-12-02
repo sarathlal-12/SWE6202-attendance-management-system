@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Take attendance{% endblock %}
+{% block content %}
+<h1>Take attendance</h1>
+
+<form method="get" action="{% url 'attendance:today' %}" class="row g-2 align-items-end mb-3">
+  <div class="col-auto">
+    <label for="date" class="form-label">Date</label>
+    <input type="date" id="date" name="date" value="{{ day|date:'Y-m-d' }}" class="form-control" required>
+  </div>
+  <div class="col-auto">{% include "partials/button.html" with text="Show classes" style="outline-primary" only %}</div>
+</form>
+
+{% if not session %}
+  <p>You have no classes on {{ day|date:"D d M Y" }}. Pick another date.</p>
+{% else %}
+  <nav aria-label="Classes on this date" class="d-flex flex-wrap gap-2 mb-3">
+    {% for c in classes %}
+      <a class="btn btn-sm {% if c.pk == session.pk %}btn-primary{% else %}btn-outline-primary{% endif %}"
+         {% if c.pk == session.pk %}aria-current="page" {% endif %}href="{% url 'attendance:sheet' c.pk %}">{{ c.module.code }} · {{ c.time_range }}</a>
+    {% endfor %}
+  </nav>
+  <h2 class="h4">{{ session.module }}</h2>
+  <p>{{ session.date|date:"D d M Y" }} · {{ session.time_range }} · {{ session.room }}</p>
+
+  {% if not can_mark %}
+    <div class="alert alert-info">This class has not started yet, so it cannot be marked.</div>
+  {% elif already_marked %}
+    <div class="alert alert-info">This class is already marked. Saving again changes the saved marks.</div>
+  {% endif %}
+
+  {% if not rows %}
+    <p>No students enrolled in this module.</p>
+  {% else %}
+  <form method="post" action="{% url 'attendance:sheet' session.pk %}" novalidate>
+    {% csrf_token %}
+    {% if form.errors %}<div class="alert alert-danger" role="alert">Nothing was saved. Check the rows marked in red.</div>{% endif %}
+    <fieldset{% if not can_mark %} disabled{% endif %}>
+      <legend class="visually-hidden">Attendance</legend>
+      <div class="table-responsive">
+        <table class="table uni-table align-middle">
+          <thead><tr>
+            <th scope="col">Date</th><th scope="col">Student</th><th scope="col">Student ID</th>
+            <th scope="col">Attendance</th><th scope="col">Remarks</th><th scope="col">Module %</th>
+          </tr></thead>
+          <tbody>
+            {% for row in rows %}
+            <tr>
+              <td class="text-nowrap">{{ session.date|date:"d M Y" }}</td>
+              <td>{{ row.student.get_full_name|default:row.student.username }}</td>
+              <td>{{ row.student.student_id|default:"Not set" }}</td>
+              <td>
+                <div class="btn-group btn-group-sm" role="group" aria-label="Attendance for {{ row.student.get_full_name|default:row.student.username }}">
+                  {% for radio in row.status %}
+                    {{ radio.tag }}
+                    <label class="btn btn-outline-{% if radio.data.value == 'PRESENT' %}success{% elif radio.data.value == 'ABSENT' %}danger{% else %}secondary{% endif %}" for="{{ radio.id_for_label }}">{{ radio.choice_label }}</label>
+                  {% endfor %}
+                </div>
+                {% for error in row.status.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+              </td>
+              <td>
+                {{ row.remark }}
+                {% for error in row.remark.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+              </td>
+              <td>{% if row.percentage is None %}–{% else %}{{ row.percentage|floatformat:0 }}%{% endif %}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+          <tfoot><tr>
+            <th scope="row" colspan="5" class="text-end">Class average</th>
+            <td><strong>{% if average is None %}–{% else %}{{ average|floatformat:0 }}%{% endif %}</strong></td>
+          </tr></tfoot>
+        </table>
+      </div>
+      {% if can_mark %}{% include "partials/button.html" with text="Save attendance" only %}{% endif %}
+    </fieldset>
+  </form>
+  {% endif %}
+{% endif %}
+{% endblock %}

@@ -9,6 +9,7 @@ urlpatterns = [
     path('', home, name='home'),
     path('academics/', include('academics.urls')),
     path('admin/', admin.site.urls),
+    path('attendance/', include('attendance.urls')),
     path('enrolments/', include('enrolments.urls')),
     path('users/', include('accounts.urls')),
     # SCRUM-12: log in and log out. There is no email password reset;

@@ -1,5 +1,6 @@
 from django.contrib.auth.models import AbstractUser, UserManager
 from django.core.exceptions import ValidationError
+from django.core.validators import RegexValidator
 from django.db import models
 
 
@@ -53,6 +54,13 @@ class User(AbstractUser):
     year = models.PositiveSmallIntegerField(
         null=True, blank=True, help_text='For students.',
     )
+    # SCRUM-16: shown on the attendance sheet. Optional, so older accounts still save;
+    # empty is stored as NULL because the ID must be unique.
+    student_id = models.CharField(
+        'student ID', max_length=7, null=True, blank=True, unique=True,
+        validators=[RegexValidator(r'^[0-9]{7}\Z', 'Enter a 7-digit student ID.')],
+        help_text='For students. 7 digits.',
+    )
 
     objects = AttendanceUserManager()
 
@@ -89,6 +97,8 @@ class User(AbstractUser):
             errors['year'] = "Enter the student's year."
         if not is_student and self.year:
             errors['year'] = 'Only students have a year.'
+        if not is_student and self.student_id:
+            errors['student_id'] = 'Only students have a student ID.'
 
         if errors:
             raise ValidationError(errors)

@@ -93,6 +93,17 @@ Teammates: other apps can use the timetable through `academics.models.ClassSessi
 
 No new database migration is required for this feature.
 
+### Try taking attendance (SCRUM-16)
+
+1. Run `python manage.py migrate` (new attendance table and student ID column).
+2. As an Administrator, set a 7-digit **Student ID** for a student in **Users → Edit**, enrol the student on a module, and add a class for that module today or earlier.
+3. Log in as the class's Lecturer and choose **Take Attendance**. It opens on today; use **Date** to pick another day.
+4. Mark every student Present, Absent or Late, add a remark if needed, and save. Late counts as attended. If someone is not marked, nothing is saved.
+5. Open the same class again: the saved marks are shown, and saving again changes them instead of adding a second set.
+6. A class that has not started yet can be seen but not marked. Another lecturer's class returns 404.
+
+Teammates: marks are in `attendance.models.AttendanceRecord` (fields `session`, `student`, `status`, `remark`).
+
 ### If something goes wrong
 
 | Error | Fix |
