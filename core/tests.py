@@ -38,6 +38,12 @@ class SampleForm(forms.Form):
     agree = forms.BooleanField(label='I agree')
 
 
+class ChoiceListForm(forms.Form):
+    students = forms.MultipleChoiceField(
+        choices=[('1', 'Sara Ahmed'), ('2', '<b>Rahul</b>')], widget=forms.CheckboxSelectMultiple)
+    status = forms.ChoiceField(choices=[('P', 'Present'), ('A', 'Absent')], widget=forms.RadioSelect)
+
+
 # ---- Tests ---------------------------------------------------------------------
 
 class BasePageTests(TestCase):
@@ -154,6 +160,26 @@ class PartialTests(TestCase):
         self.assertIn('class="form-check-input"', html)
         self.assertIn('Your full name.', html)
         self.assertIn('>Send</button>', html)
+
+    def test_choice_lists_are_not_squashed(self):
+        # SCRUM-102: the class belongs on each choice, not on the box around the list.
+        html = render_to_string('partials/form.html', {'form': ChoiceListForm(initial={'students': ['1']})},
+                                request=RequestFactory().get('/'))
+        self.assertInHTML(
+            '<div class="form-check"><input type="checkbox" name="students" value="1" checked'
+            ' class="form-check-input" id="id_students_0">'
+            '<label class="form-check-label" for="id_students_0">Sara Ahmed</label></div>', html)
+        self.assertIn('<div id="id_students">', html)
+        self.assertIn('<div id="id_status">', html)
+        self.assertEqual(html.count('class="form-check-input"'), 4)
+        self.assertIn('&lt;b&gt;Rahul', html)  # names are still escaped
+        self.assertNotIn('<b>Rahul', html)
+
+    def test_choice_lists_show_errors(self):
+        html = render_to_string('partials/form.html', {'form': ChoiceListForm(data={})},
+                                request=RequestFactory().get('/'))
+        self.assertEqual(html.count('class="form-check-input is-invalid"'), 4)
+        self.assertIn('This field is required.', html)
 
     def test_form_shows_errors(self):
         request = RequestFactory().get('/')

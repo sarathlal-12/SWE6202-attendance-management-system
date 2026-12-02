@@ -5,11 +5,25 @@ Bootstrap needs classes such as "form-control" to style them, so these
 filters add the right class to each field. partials/form.html uses them.
 """
 from django import forms, template
+from django.utils.html import format_html, format_html_join
 
 register = template.Library()
 
-# Widgets that Bootstrap styles as tick boxes or radio buttons.
-CHECK_WIDGETS = (forms.CheckboxInput, forms.RadioSelect, forms.CheckboxSelectMultiple)
+
+def choice_list(field, css):
+    """Render a list of tick boxes or radio buttons, one Bootstrap row per choice.
+
+    Django would put the class on the box around the list too, and Bootstrap
+    would shrink the whole list to the size of one tick box (SCRUM-102).
+    """
+    rows = []
+    for choice in field.subwidgets:
+        attrs = choice.data['attrs']
+        attrs['class'] = f"{attrs.get('class', '')} {css}".strip()
+        rows.append((choice.tag(), choice.id_for_label, choice.choice_label))
+    return format_html('<div id="{}">{}</div>', field.auto_id, format_html_join(
+        '', '<div class="form-check">{}<label class="form-check-label" for="{}">{}</label></div>', rows,
+    ))
 
 
 @register.filter
@@ -19,7 +33,8 @@ def bootstrap(field):
     Example: {{ form.email|bootstrap }}
     """
     widget = field.field.widget
-    if isinstance(widget, CHECK_WIDGETS):
+    is_list = isinstance(widget, (forms.RadioSelect, forms.CheckboxSelectMultiple))
+    if is_list or isinstance(widget, forms.CheckboxInput):
         css = 'form-check-input'
     elif isinstance(widget, forms.Select):  # also covers SelectMultiple
         css = 'form-select'
@@ -27,6 +42,8 @@ def bootstrap(field):
         css = 'form-control'
     if field.errors:
         css += ' is-invalid'  # red border
+    if is_list:
+        return choice_list(field, css)
     existing = widget.attrs.get('class', '')
     return field.as_widget(attrs={'class': f'{existing} {css}'.strip()})
 
