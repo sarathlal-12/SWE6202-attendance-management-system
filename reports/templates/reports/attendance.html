@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Attendance report{% endblock %}
+{% block content %}
+<h1>Attendance report</h1>
+<p>Choose a module, dates, a class or a student. Leave a box empty to include everything in your area.</p>
+
+<form method="get" class="row g-2 align-items-end mb-4" novalidate>
+  {% for error in form.non_field_errors %}
+    <div class="col-12"><div class="alert alert-danger" role="alert">{{ error }}</div></div>
+  {% endfor %}
+  {% for field in form %}
+    <div class="col-12 col-sm-6 col-lg">
+      <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+      {{ field|bootstrap }}
+      {% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+    </div>
+  {% endfor %}
+  <div class="col-12 col-lg-auto d-flex gap-2">
+    {% include "partials/button.html" with text="Show report" only %}
+    <a class="btn btn-outline-primary" href="{% url 'reports:attendance' %}">Clear</a>
+  </div>
+</form>
+
+{% if rows is not None %}
+  {% if not rows %}
+    <p>No attendance has been marked for these choices yet.</p>
+  {% else %}
+    <div class="row g-3 mb-3">
+      <div class="col-6 col-md-3"><div class="card"><div class="card-body">
+        <div class="small text-muted">Attendance</div><div class="fs-4 fw-bold">{{ summary.percent|floatformat:0 }}%</div>
+      </div></div></div>
+      <div class="col-6 col-md-3"><div class="card"><div class="card-body">
+        <div class="small text-muted">Classes</div><div class="fs-4 fw-bold">{{ summary.classes }}</div>
+      </div></div></div>
+      <div class="col-6 col-md-3"><div class="card"><div class="card-body">
+        <div class="small text-muted">Absences</div><div class="fs-4 fw-bold">{{ summary.absent }}</div>
+      </div></div></div>
+      <div class="col-6 col-md-3"><div class="card"><div class="card-body">
+        <div class="small text-muted">Late arrivals</div><div class="fs-4 fw-bold">{{ summary.late }}</div>
+      </div></div></div>
+    </div>
+    {% if summary.warnings %}
+      <div class="alert alert-warning">{{ summary.warnings }} student row{{ summary.warnings|pluralize }} below {{ warning_percent }}% attendance. They are listed first.</div>
+    {% endif %}
+    <div class="table-responsive">
+      <table class="table uni-table align-middle">
+        <thead><tr>
+          <th scope="col">Student</th><th scope="col">Student ID</th><th scope="col">Module</th>
+          <th scope="col">Classes</th><th scope="col">Present</th><th scope="col">Late</th>
+          <th scope="col">Absent</th><th scope="col">Attendance</th>
+        </tr></thead>
+        <tbody>
+          {% for row in rows %}
+          <tr{% if row.warning %} class="table-warning"{% endif %}>
+            <td>{{ row.student }}</td>
+            <td>{{ row.student_id|default:"Not set" }}</td>
+            <td>{{ row.module }}</td>
+            <td>{{ row.total }}</td><td>{{ row.present }}</td><td>{{ row.late }}</td><td>{{ row.absent }}</td>
+            <td class="fw-bold">{{ row.percent|floatformat:0 }}%{% if row.warning %} <span class="badge text-bg-warning">Low</span>{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="small text-muted">Late counts as attended.</p>
+  {% endif %}
+{% endif %}
+{% endblock %}
