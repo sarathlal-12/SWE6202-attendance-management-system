@@ -104,6 +104,16 @@ No new database migration is required for this feature.
 
 Teammates: marks are in `attendance.models.AttendanceRecord` (fields `session`, `student`, `status`, `remark`).
 
+### Try attendance reports (SCRUM-25)
+
+1. Mark attendance for a few classes first (see SCRUM-16 above).
+2. Choose **Reports** in the menu (`/reports/`). Administrators and every staff level have it; students get 403.
+3. Pick a module, a date range, a class or a student, or leave them empty for everything, then click **Show report**.
+4. Each row shows a student on a module: classes, Present, Late, Absent and attendance %. Late counts as attended. Rows below 80% are yellow and listed first. The cards on top show the total %, classes, absences and late arrivals.
+5. Each level only sees its own area: a lecturer their own classes, a course manager their course, a coordinator their division, an administrator everything. A module, class or student from outside the area is refused.
+
+Teammates: exports (SCRUM-20) and charts (SCRUM-22) can reuse `reports.views.report_sessions(user)` and `reports.views.report_rows(records)`.
+
 ### If something goes wrong
 
 | Error | Fix |

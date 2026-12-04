@@ -11,6 +11,7 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('attendance/', include('attendance.urls')),
     path('enrolments/', include('enrolments.urls')),
+    path('reports/', include('reports.urls')),
     path('users/', include('accounts.urls')),
     # SCRUM-12: log in and log out. There is no email password reset;
     # an Administrator sets a new password on the Users page instead.
