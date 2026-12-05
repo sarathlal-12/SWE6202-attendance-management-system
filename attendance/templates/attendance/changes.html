@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Attendance corrections{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="mb-0">Attendance corrections</h1>
+  {% url 'attendance:records' as records_href %}
+  {% include "partials/button.html" with text="Correct a mark" href=records_href only %}
+</div>
+<p>Every change to a saved mark, newest first: who changed it, when and why.</p>
+
+<form role="search" class="mb-3" method="get">
+  <label for="q" class="form-label">Search by student, module, reason or who made the change</label>
+  <div class="input-group">
+    <input class="form-control" id="q" name="q" value="{{ q }}" type="search">
+    <button class="btn btn-primary" type="submit">Search</button>
+    {% if q %}<a class="btn btn-outline-secondary" href="{% url 'attendance:changes' %}">Clear</a>{% endif %}
+  </div>
+</form>
+
+{% include "attendance/change_list.html" with changes=page show_class=True only %}
+{% include "attendance/pager.html" %}
+{% endblock %}

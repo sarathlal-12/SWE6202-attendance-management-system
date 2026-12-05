@@ -4,16 +4,18 @@ from datetime import datetime
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
+from django.core.paginator import Paginator
 from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, redirect, render
+from django.template.defaultfilters import pluralize
 from django.utils import timezone
 from django.utils.dateparse import parse_date
 from django.views.decorators.http import require_http_methods
 
 from academics.staff_views import class_enrolments, lecturer_classes
 
-from .forms import SheetForm
-from .models import AttendanceRecord
+from .forms import CorrectionForm, SheetForm
+from .models import AttendanceChange, AttendanceRecord
 
 
 def module_percentages(module, students):
@@ -65,17 +67,22 @@ def sheet(request, pk=None):
 
     form = SheetForm(request.POST if posted else None, students=students, records=records)
     if posted and students and form.is_valid():
+        corrected = 0
         with transaction.atomic():
+            # Lock the saved marks so two saves at once cannot lose a history entry.
+            saved = {r.student_id: r for r in session.attendance.select_for_update().filter(student__in=students)}
             for student in students:
-                # Saving again changes the same record; it never adds a second one.
-                AttendanceRecord.objects.update_or_create(
-                    session=session, student=student,
-                    defaults={
-                        "status": form.cleaned_data[f"status_{student.pk}"],
-                        "remark": form.cleaned_data[f"remark_{student.pk}"],
-                    },
-                )
-        messages.success(request, "Attendance saved.")
+                status = form.cleaned_data[f"status_{student.pk}"]
+                remark = form.cleaned_data[f"remark_{student.pk}"]
+                if student.pk in saved:
+                    # SCRUM-17: a saved mark is only changed through a correction with a reason.
+                    reason = form.cleaned_data.get("reason", "")
+                    if saved[student.pk].correct(status=status, remark=remark, reason=reason, user=request.user):
+                        corrected += 1
+                else:
+                    AttendanceRecord.objects.create(session=session, student=student, status=status, remark=remark)
+        messages.success(request, "Attendance saved." if not corrected else
+                         f"Attendance saved. {corrected} saved mark{pluralize(corrected)} corrected.")
         return redirect("attendance:sheet", pk=session.pk)
 
     percentages = module_percentages(session.module, students)
@@ -93,5 +100,81 @@ def sheet(request, pk=None):
             for s in students
         ],
         "average": sum(percentages.values()) / len(percentages) if percentages else None,
+        "changes": AttendanceChange.objects.filter(record__session=session).select_related(
+            "record__student", "changed_by"),
     })
     return render(request, "attendance/sheet.html", context)
+
+
+# ---- Corrections (SCRUM-17) ---------------------------------------------------------
+
+def can_correct(user, record):
+    """Administrators can correct any mark; a lecturer only marks in their own classes."""
+    return user.is_admin_role or (user.is_lecturer and record.session.lecturer_id == user.pk)
+
+
+@require_http_methods(["GET", "HEAD", "POST"])
+def correct(request, pk):
+    record = get_object_or_404(
+        AttendanceRecord.objects.select_related("session__module", "session__room", "student"), pk=pk)
+    if not can_correct(request.user, record):
+        raise PermissionDenied
+    form = CorrectionForm(request.POST or None, instance=record)
+    if request.method == "POST" and form.is_valid():
+        with transaction.atomic():
+            # A fresh, locked copy: the form has already put the new values on its own copy.
+            saved = AttendanceRecord.objects.select_for_update().get(pk=record.pk)
+            saved.correct(status=form.cleaned_data["status"], remark=form.cleaned_data["remark"],
+                          reason=form.cleaned_data["reason"], user=request.user)
+        messages.success(request, "Attendance corrected.")
+        if request.user.is_admin_role:
+            return redirect("attendance:changes")
+        return redirect("attendance:sheet", pk=record.session_id)
+    record.refresh_from_db(fields=["status", "remark"])  # show the saved mark, not the typed one
+    return render(request, "attendance/correct.html", {
+        "form": form, "record": record,
+        "changes": record.changes.select_related("changed_by"),
+    })
+
+
+def admin_only(request):
+    if not request.user.is_admin_role:
+        raise PermissionDenied
+
+
+def search_people(query, prefix):
+    """Q for a name, username or student ID under a related field such as "record__student"."""
+    q = Q()
+    for field in ("first_name", "last_name", "username", "student_id"):
+        q |= Q(**{f"{prefix}__{field}__icontains": query})
+    return q
+
+
+@require_http_methods(["GET", "HEAD"])
+def changes(request):
+    """Every correction, newest first. Administrators only."""
+    admin_only(request)
+    query = request.GET.get("q", "").strip()
+    found = AttendanceChange.objects.select_related(
+        "record__student", "record__session__module", "changed_by")
+    if query:
+        found = found.filter(
+            search_people(query, "record__student") | search_people(query, "changed_by") |
+            Q(record__session__module__code__icontains=query) | Q(reason__icontains=query))
+    return render(request, "attendance/changes.html", {
+        "q": query, "page": Paginator(found, 50).get_page(request.GET.get("page")),
+    })
+
+
+@require_http_methods(["GET", "HEAD"])
+def records(request):
+    """Find a saved mark to correct. Administrators only."""
+    admin_only(request)
+    query = request.GET.get("q", "").strip()
+    found = AttendanceRecord.objects.select_related("student", "session__module").order_by(
+        "-session__date", "-session__start_time", "student__last_name", "student__first_name")
+    if query:
+        found = found.filter(search_people(query, "student") | Q(session__module__code__icontains=query))
+    return render(request, "attendance/records.html", {
+        "q": query, "page": Paginator(found, 50).get_page(request.GET.get("page")),
+    })

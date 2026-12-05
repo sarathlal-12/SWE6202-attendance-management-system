@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Correct attendance{% endblock %}
+{% block content %}
+<h1>Correct attendance</h1>
+<p class="mb-1"><strong>{{ record.student.get_full_name|default:record.student.username }}</strong>{% if record.student.student_id %} ({{ record.student.student_id }}){% endif %}</p>
+<p>{{ record.session.module }} · {{ record.session.date|date:"D d M Y" }} · {{ record.session.time_range }} · {{ record.session.room }}</p>
+<p>Saved mark: <strong>{{ record.get_status_display }}</strong>{% if record.remark %} · Remark: “{{ record.remark }}”{% endif %}</p>
+
+<div style="max-width: 40rem;">
+  {% include "partials/form.html" with form=form submit_text="Save correction" %}
+</div>
+
+<section class="mt-4">
+  <h2 class="h5">History of this mark</h2>
+  {% include "attendance/change_list.html" with changes=changes show_class=False only %}
+</section>
+{% endblock %}

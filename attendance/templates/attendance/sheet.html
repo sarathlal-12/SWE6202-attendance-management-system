@@ -26,7 +26,7 @@
   {% if not can_mark %}
     <div class="alert alert-info">This class has not started yet, so it cannot be marked.</div>
   {% elif already_marked %}
-    <div class="alert alert-info">This class is already marked. Saving again changes the saved marks.</div>
+    <div class="alert alert-info">This class is already marked. To change a saved mark, give a reason below. Every change is kept in the history.</div>
   {% endif %}
 
   {% if not rows %}
@@ -72,9 +72,27 @@
           </tr></tfoot>
         </table>
       </div>
+      {% if can_mark and form.reason %}
+        <div class="mb-3" style="max-width: 40rem;">
+          <label for="{{ form.reason.id_for_label }}" class="form-label">{{ form.reason.label }}</label>
+          <input type="text" name="{{ form.reason.html_name }}" id="{{ form.reason.id_for_label }}" maxlength="200"
+                 value="{{ form.reason.value|default:'' }}" placeholder="{{ form.reason.field.widget.attrs.placeholder }}"
+                 aria-describedby="reason-help"
+                 class="form-control{% if form.reason.errors %} is-invalid{% endif %}">
+          {% for error in form.reason.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+          <div id="reason-help" class="form-text">{{ form.reason.help_text }}</div>
+        </div>
+      {% endif %}
       {% if can_mark %}{% include "partials/button.html" with text="Save attendance" only %}{% endif %}
     </fieldset>
   </form>
+  {% endif %}
+
+  {% if changes %}
+  <section class="mt-4">
+    <h2 class="h5">Changes to this class</h2>
+    {% include "attendance/change_list.html" with changes=changes show_class=False only %}
+  </section>
   {% endif %}
 {% endif %}
 {% endblock %}

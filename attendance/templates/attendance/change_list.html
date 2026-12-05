@@ -1,0 +1,34 @@
+{% comment %}
+  The correction history as a table (SCRUM-17).
+      changes     AttendanceChange objects (with record__student, changed_by selected)
+      show_class  also show the module and class date (for the all-changes page)
+{% endcomment %}
+<div class="table-responsive">
+  <table class="table table-striped align-middle uni-table">
+    <thead><tr>
+      <th scope="col">When</th>
+      <th scope="col">Student</th>
+      {% if show_class %}<th scope="col">Class</th>{% endif %}
+      <th scope="col">Change</th>
+      <th scope="col">Reason</th>
+      <th scope="col">Changed by</th>
+    </tr></thead>
+    <tbody>
+      {% for c in changes %}
+      <tr>
+        <td class="text-nowrap">{{ c.changed_at|date:"d M Y H:i" }}</td>
+        <td>{{ c.record.student.get_full_name|default:c.record.student.username }}</td>
+        {% if show_class %}<td>{{ c.record.session.module.code }} · {{ c.record.session.date|date:"d M Y" }}</td>{% endif %}
+        <td>
+          {% if c.old_status != c.new_status %}<div>{{ c.get_old_status_display }} → <strong>{{ c.get_new_status_display }}</strong></div>{% endif %}
+          {% if c.old_remark != c.new_remark %}<div class="small">Remark: “{{ c.old_remark|default:"none" }}” → “{{ c.new_remark|default:"none" }}”</div>{% endif %}
+        </td>
+        <td>{{ c.reason }}</td>
+        <td>{{ c.changed_by.get_full_name|default:c.changed_by.username }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="{% if show_class %}6{% else %}5{% endif %}" class="text-center text-muted">No changes yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
