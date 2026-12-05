@@ -7,6 +7,7 @@ app_name = "academics"
 urlpatterns = [path("", views.catalogue, name="catalogue")]
 urlpatterns += [
     path("staff/", staff_views.staff_area, name="staff-area"),
+    path("staff/modules/<int:pk>/assign/", staff_views.assign_lecturer, name="assign-lecturer"),
     path("staff/classes/<int:pk>/", staff_views.staff_class_students, name="staff-class-students"),
 ]
 

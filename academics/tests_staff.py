@@ -127,3 +127,39 @@ class StaffAreaTests(TestCase):
         self.manager.save(update_fields=["course"])
         self.client.force_login(self.manager)
         self.assertEqual(self.client.get(area).status_code, 403)
+
+    def test_coordinator_can_assign_and_replace_a_lecturer_without_a_class(self):
+        url = reverse("academics:assign-lecturer", args=[self.unassigned.pk])
+        area = reverse("academics:staff-area")
+        self.client.force_login(self.coordinator)
+        self.assertContains(self.client.get(url), 'name="lecturer"')
+        self.assertRedirects(self.client.post(url, {"lecturer": self.lecturer.pk}), area)
+        self.client.force_login(self.lecturer)
+        self.assertContains(self.client.get(area), self.unassigned.code)
+
+        replacement = self.outside_class.lecturer
+        self.client.force_login(self.coordinator)
+        self.assertRedirects(self.client.post(url, {"lecturer": replacement.pk}), area)
+        self.client.force_login(replacement)
+        self.assertContains(self.client.get(area), self.unassigned.code)
+        self.client.force_login(self.lecturer)
+        self.assertNotContains(self.client.get(area), self.unassigned.code)
+
+    def test_coordinator_cannot_assign_outside_division(self):
+        self.client.force_login(self.coordinator)
+        url = reverse("academics:assign-lecturer", args=[self.outside.pk])
+        self.assertEqual(self.client.get(url).status_code, 404)
+        self.assertEqual(self.client.post(url, {"lecturer": self.lecturer.pk}).status_code, 404)
+        self.outside.refresh_from_db()
+        self.assertIsNone(self.outside.assigned_lecturer_id)
+
+    def test_assignment_requires_coordinator_and_valid_lecturer(self):
+        url = reverse("academics:assign-lecturer", args=[self.unassigned.pk])
+        self.client.force_login(self.manager)
+        self.assertEqual(self.client.post(url, {"lecturer": self.lecturer.pk}).status_code, 403)
+        self.client.force_login(self.coordinator)
+        response = self.client.post(url, {"lecturer": self.manager.pk})
+        self.assertFormError(response.context["form"], "lecturer",
+                             "Select a valid choice. That choice is not one of the available choices.")
+        self.unassigned.refresh_from_db()
+        self.assertIsNone(self.unassigned.assigned_lecturer_id)
