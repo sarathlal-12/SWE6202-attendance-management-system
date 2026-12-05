@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Correct a mark{% endblock %}
+{% block content %}
+<h1>Correct a mark</h1>
+<p><a href="{% url 'attendance:changes' %}">← All corrections</a></p>
+
+<form role="search" class="mb-3" method="get">
+  <label for="q" class="form-label">Search by student name, student ID or module</label>
+  <div class="input-group">
+    <input class="form-control" id="q" name="q" value="{{ q }}" type="search">
+    <button class="btn btn-primary" type="submit">Search</button>
+    {% if q %}<a class="btn btn-outline-secondary" href="{% url 'attendance:records' %}">Clear</a>{% endif %}
+  </div>
+</form>
+
+<div class="table-responsive">
+  <table class="table table-striped align-middle uni-table">
+    <thead><tr>
+      <th scope="col">Class</th><th scope="col">Student</th><th scope="col">Student ID</th>
+      <th scope="col">Mark</th><th scope="col">Remark</th><th scope="col">Action</th>
+    </tr></thead>
+    <tbody>
+      {% for r in page %}
+      <tr>
+        <td>{{ r.session.module.code }} · {{ r.session.date|date:"d M Y" }} · {{ r.session.time_range }}</td>
+        <td>{{ r.student.get_full_name|default:r.student.username }}</td>
+        <td>{{ r.student.student_id|default:"Not set" }}</td>
+        <td>{{ r.get_status_display }}</td>
+        <td>{{ r.remark }}</td>
+        <td><a href="{% url 'attendance:correct' r.pk %}">Correct</a></td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6" class="text-center text-muted">No saved marks found.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% include "attendance/pager.html" %}
+{% endblock %}

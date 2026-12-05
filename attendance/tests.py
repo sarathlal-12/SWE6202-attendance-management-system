@@ -51,9 +51,9 @@ class AttendanceTests(TestCase):
     def url(self, session):
         return reverse("attendance:sheet", args=[session.pk])
 
-    def mark(self, session, fatima=P, rahul=P, remark="", **kwargs):
+    def mark(self, session, fatima=P, rahul=P, remark="", reason=None, **kwargs):
         data = {f"status_{self.fatima.pk}": fatima, f"remark_{self.fatima.pk}": remark,
-                f"status_{self.rahul.pk}": rahul}
+                f"status_{self.rahul.pk}": rahul, "reason": reason}
         return self.client.post(self.url(session), {k: v for k, v in data.items() if v is not None}, **kwargs)
 
     def test_opens_on_today_and_can_pick_another_date(self):
@@ -91,7 +91,7 @@ class AttendanceTests(TestCase):
     def test_marking_again_changes_the_same_records(self):
         self.mark(self.yesterday, P, P)
         self.assertContains(self.client.get(self.url(self.yesterday)), "already marked")
-        self.mark(self.yesterday, A, P)
+        self.mark(self.yesterday, A, P, reason="marked by mistake")  # SCRUM-17: a change needs a reason
         self.assertEqual(AttendanceRecord.objects.count(), 2)
         self.assertEqual(AttendanceRecord.objects.get(student=self.fatima).status, A)
         # The database refuses a second record too.

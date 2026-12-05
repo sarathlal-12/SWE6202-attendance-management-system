@@ -114,6 +114,15 @@ Teammates: marks are in `attendance.models.AttendanceRecord` (fields `session`, 
 
 Teammates: exports (SCRUM-20) and charts (SCRUM-22) can reuse `reports.views.report_sessions(user)` and `reports.views.report_rows(records)`.
 
+### Try attendance corrections (SCRUM-17)
+
+1. Run `python manage.py migrate` (new history table).
+2. As a lecturer, mark a class (see SCRUM-16). Open it again, change a mark and click **Save attendance** without a reason: nothing is saved. Fill in **Reason for changes** and save again. The change shows under **Changes to this class**.
+3. As an administrator, choose **Corrections** in the menu (`/attendance/changes/`) to see every change: who, when, old → new and the reason. Click **Correct a mark**, search for a student or module and click **Correct**. A reason is always required.
+4. Marks can't be changed in the Django admin any more, so every change has a reason and a history entry.
+
+Teammates: to change a saved mark in code, call `record.correct(status=..., remark=..., reason=..., user=...)` inside `transaction.atomic()`. It saves the mark and adds an `attendance.models.AttendanceChange` (fields `record`, `changed_by`, `changed_at`, `old_status`, `new_status`, `old_remark`, `new_remark`, `reason`).
+
 ### If something goes wrong
 
 | Error | Fix |

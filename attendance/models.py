@@ -32,3 +32,44 @@ class AttendanceRecord(models.Model):
 
     def __str__(self):
         return f"{self.student}: {self.get_status_display()} ({self.session})"
+
+    def correct(self, *, status, remark, reason, user):
+        """Change a saved mark and keep a history entry (SCRUM-17).
+
+        Returns the new AttendanceChange, or None if nothing changed.
+        Call it inside transaction.atomic() so the mark and its history are saved together.
+        """
+        if (status, remark) == (self.status, self.remark):
+            return None
+        change = AttendanceChange.objects.create(
+            record=self, changed_by=user, reason=reason,
+            old_status=self.status, new_status=status, old_remark=self.remark, new_remark=remark,
+        )
+        self.status, self.remark = status, remark
+        self.save(update_fields=["status", "remark"])
+        return change
+
+
+class AttendanceChange(models.Model):
+    """One correction to a saved mark: who changed what, when and why (SCRUM-17).
+
+    History is never edited or deleted, so a record with history cannot be deleted either.
+    """
+
+    record = models.ForeignKey(AttendanceRecord, on_delete=models.PROTECT, related_name="changes")
+    changed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="attendance_changes",
+    )
+    changed_at = models.DateTimeField(auto_now_add=True)
+    old_status = models.CharField(max_length=7, choices=AttendanceRecord.Status.choices)
+    new_status = models.CharField(max_length=7, choices=AttendanceRecord.Status.choices)
+    old_remark = models.CharField(max_length=200, blank=True)
+    new_remark = models.CharField(max_length=200, blank=True)
+    reason = models.CharField(max_length=200)
+
+    class Meta:
+        ordering = ["-changed_at", "-pk"]
+
+    def __str__(self):
+        return (f"{self.record.student}: {self.get_old_status_display()} → "
+                f"{self.get_new_status_display()} by {self.changed_by}")
