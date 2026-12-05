@@ -1,8 +1,9 @@
+from django import forms
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db.models import Prefetch
-from django.shortcuts import get_object_or_404, render
-from django.views.decorators.http import require_safe
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_http_methods, require_safe
 
 from accounts.models import User
 
@@ -29,6 +30,9 @@ def staff_area(request):
     if user.is_lecturer:
         classes = list(lecturer_classes(user))
         modules = {session.module_id: session.module for session in classes}
+        modules.update({
+            module.pk: module for module in user.assigned_modules.select_related("course")
+        })
         return render(request, "academics/staff_area.html", {
             "classes": classes,
             "modules": modules.values(),
@@ -45,11 +49,11 @@ def staff_area(request):
     else:
         raise PermissionDenied
 
-    # The timetable is the source of teaching assignments. A lecturer may teach the same module several times.
+    # Include scheduled lecturers alongside the module assignment.
     sessions = ClassSession.objects.filter(
         lecturer__role=User.Role.STAFF, lecturer__staff_level=User.StaffLevel.LECTURER,
     ).select_related("lecturer").order_by("lecturer__last_name", "lecturer__first_name", "lecturer__username")
-    modules = Module.objects.prefetch_related(
+    modules = Module.objects.select_related("assigned_lecturer").prefetch_related(
         Prefetch("class_sessions", queryset=sessions, to_attr="staff_sessions")
     )
     courses = courses.prefetch_related(Prefetch("modules", queryset=modules))
@@ -57,13 +61,47 @@ def staff_area(request):
         {
             "course": course,
             "modules": [
-                (module, {session.lecturer_id: session.lecturer for session in module.staff_sessions}.values())
+                (
+                    module,
+                    {
+                        lecturer.pk: lecturer
+                        for lecturer in [
+                            module.assigned_lecturer,
+                            *(session.lecturer for session in module.staff_sessions),
+                        ]
+                        if lecturer is not None and lecturer.is_lecturer
+                    }.values(),
+                )
                 for module in course.modules.all()
             ],
         }
         for course in courses
     ]
     return render(request, "academics/staff_area.html", {"course_sections": course_sections})
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def assign_lecturer(request, pk):
+    user = request.user
+    if not user.is_coordinator or not user.division_id:
+        raise PermissionDenied
+
+    module = get_object_or_404(Module, pk=pk, course__division_id=user.division_id)
+    form = forms.Form(
+        request.POST if request.method == "POST" else None,
+        initial={"lecturer": module.assigned_lecturer_id},
+    )
+    form.fields["lecturer"] = forms.ModelChoiceField(
+        queryset=User.objects.filter(
+            role=User.Role.STAFF, staff_level=User.StaffLevel.LECTURER, is_active=True,
+        ).order_by("last_name", "first_name", "username"),
+    )
+    if form.is_valid():
+        module.assigned_lecturer = form.cleaned_data["lecturer"]
+        module.save(update_fields=["assigned_lecturer"])
+        return redirect("academics:staff-area")
+    return render(request, "academics/assign_lecturer.html", {"module": module, "form": form})
 
 
 @login_required

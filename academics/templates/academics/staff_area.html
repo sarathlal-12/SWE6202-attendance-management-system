@@ -50,7 +50,12 @@
           <tbody>
             {% for module, lecturers in section.modules %}
               <tr>
-                <td>{{ module }}</td>
+                <td>
+                  {{ module }}
+                  {% if user.is_coordinator %}
+                    <div><a href="{% url 'academics:assign-lecturer' module.pk %}">Assign or change lecturer</a></div>
+                  {% endif %}
+                </td>
                 <td>{{ module.level }}</td>
                 <td>{% for lecturer in lecturers %}{{ lecturer.get_full_name|default:lecturer.username }}{% if not forloop.last %}, {% endif %}{% empty %}None assigned.{% endfor %}</td>
               </tr>
