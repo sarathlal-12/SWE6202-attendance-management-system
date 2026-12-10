@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Cancel class{% endblock %}
+{% block content %}
+<h1>Cancel class</h1>
+<p>{{ session.module }} · {{ session.date|date:"D d M Y" }} · {{ session.time_range }} · {{ session.room }}</p>
+<div class="alert alert-warning">Every student enrolled in this class will get a notification.
+  The class will not count in anyone's attendance.</div>
+{% url back as back_href %}
+{% include "partials/form.html" with form=form submit_text="Cancel class and notify students" cancel_href=back_href only %}
+{% endblock %}

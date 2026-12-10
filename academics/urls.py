@@ -25,13 +25,14 @@ for model, fields in (
         urlpatterns.append(path(f"{slug}/<int:pk>/remove/", views.remove, {"model": model}, name=f"{slug}-remove"))
 
 # SCRUM-15: class timetable and rooms.
-from . import timetable_views  # noqa: E402
+from . import cancel_views, timetable_views  # noqa: E402
 
 urlpatterns += [
     path("timetable/", timetable_views.timetable, name="timetable"),
     path("timetable/add/", timetable_views.class_edit, name="class-add"),
     path("timetable/<int:pk>/edit/", timetable_views.class_edit, name="class-edit"),
     path("timetable/<int:pk>/remove/", timetable_views.class_remove, name="class-remove"),
+    path("classes/<int:pk>/cancel/", cancel_views.cancel_class, name="class-cancel"),
     path("rooms/add/", timetable_views.room_edit, name="room-add"),
     path("rooms/<int:pk>/edit/", timetable_views.room_edit, name="room-edit"),
     path("rooms/<int:pk>/remove/", timetable_views.room_remove, name="room-remove"),

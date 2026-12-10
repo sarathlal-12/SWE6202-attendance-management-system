@@ -19,7 +19,8 @@ WARNING_PERCENT = 80
 
 def report_sessions(user):
     """The classes this user may report on. Raises 403 for students and anyone without an area."""
-    sessions = ClassSession.objects.all()
+    # SCRUM-26: cancelled classes never count against anyone's attendance.
+    sessions = ClassSession.objects.filter(cancelled=False)
     if user.is_admin_role:
         return sessions
     if user.is_lecturer:

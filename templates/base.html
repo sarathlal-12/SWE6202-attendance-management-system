@@ -62,6 +62,7 @@
           </ul>
           {% endwith %}
           {% if user.is_authenticated %}
+            <a class="nav-link text-white ms-lg-3" href="{% url 'notifications:inbox' %}">Notifications{% if unread_notifications %} <span class="badge text-bg-warning">{{ unread_notifications }}<span class="visually-hidden"> unread</span></span>{% endif %}</a>
             <span class="navbar-text ms-lg-3 small">
               {{ user.get_full_name|default:user.username }} ({{ user.get_role_display }})
             </span>
