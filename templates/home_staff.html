@@ -11,4 +11,9 @@
 {% else %}
   <p>Ask an administrator to check your staff assignment.</p>
 {% endif %}
+<section class="mt-4" aria-labelledby="notifications-heading">
+  <h2 class="h4" id="notifications-heading">Alerts &amp; Notifications</h2>
+  {% include "notifications/list.html" with notifications=user.notifications.all|slice:":5" only %}
+  <a href="{% url 'notifications:inbox' %}">See all notifications</a>
+</section>
 {% endblock %}
