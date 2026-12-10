@@ -48,12 +48,15 @@ def timetable(request):
         [
             f"{s.date:%a %d %b %Y}",
             s.time_range,
-            f"{s.module.code} — {s.module.name}",
+            format_html("{} — {}{}", s.module.code, s.module.name,
+                        format_html(' <span class="badge text-bg-danger">Cancelled</span>') if s.cancelled else ""),
             s.room.name,
             s.lecturer.get_full_name() or s.lecturer.username,
-            format_html('<a href="{}">Edit</a> · <a href="{}">Remove</a>',
+            format_html('<a href="{}">Edit</a> · <a href="{}">Remove</a>{}',
                         reverse("academics:class-edit", args=[s.pk]),
-                        reverse("academics:class-remove", args=[s.pk])),
+                        reverse("academics:class-remove", args=[s.pk]),
+                        "" if s.cancelled else format_html(' · <a href="{}">Cancel</a>',
+                                                           reverse("academics:class-cancel", args=[s.pk]))),
         ]
         for s in page
     ]

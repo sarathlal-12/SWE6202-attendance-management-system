@@ -78,6 +78,9 @@ class ClassSession(models.Model):
     lecturer = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="class_sessions",
     )
+    # SCRUM-26: a cancelled class stays on the timetable but never counts in attendance.
+    cancelled = models.BooleanField(default=False)
+    cancel_reason = models.CharField(max_length=200, blank=True)
 
     class Meta:
         verbose_name = "class"

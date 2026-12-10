@@ -21,7 +21,7 @@ from .models import AttendanceChange, AttendanceRecord
 def module_percentages(module, students):
     """{student id: attendance % for the module}. Students with no marks yet are left out."""
     counts = AttendanceRecord.objects.filter(
-        session__module=module, student__in=students,
+        session__module=module, session__cancelled=False, student__in=students,
     ).order_by().values("student_id").annotate(
         total=Count("pk"), attended=Count("pk", filter=Q(status__in=AttendanceRecord.ATTENDED)),
     )
@@ -59,10 +59,12 @@ def sheet(request, pk=None):
 
     students = [e.student for e in class_enrolments(session)]
     records = {r.student_id: r for r in session.attendance.filter(student__in=students)}
-    can_mark = has_started(session)
+    # SCRUM-26: a cancelled class is never marked.
+    can_mark = has_started(session) and not session.cancelled
     posted = request.method == "POST" and pk is not None
     if posted and not can_mark:
-        messages.error(request, "This class has not started yet, so it cannot be marked.")
+        messages.error(request, "This class was cancelled, so it cannot be marked." if session.cancelled
+                       else "This class has not started yet, so it cannot be marked.")
         return redirect("attendance:sheet", pk=session.pk)
 
     form = SheetForm(request.POST if posted else None, students=students, records=records)

@@ -23,7 +23,9 @@
   <h2 class="h4">{{ session.module }}</h2>
   <p>{{ session.date|date:"D d M Y" }} · {{ session.time_range }} · {{ session.room }}</p>
 
-  {% if not can_mark %}
+  {% if session.cancelled %}
+    <div class="alert alert-warning">This class was cancelled{% if session.cancel_reason %}: {{ session.cancel_reason }}{% endif %}. It does not count in attendance.</div>
+  {% elif not can_mark %}
     <div class="alert alert-info">This class has not started yet, so it cannot be marked.</div>
   {% elif already_marked %}
     <div class="alert alert-info">This class is already marked. To change a saved mark, give a reason below. Every change is kept in the history.</div>

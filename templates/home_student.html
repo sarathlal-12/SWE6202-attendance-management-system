@@ -4,4 +4,10 @@
 <h1>Student home</h1>
 <p class="lead">Welcome, {{ user.get_full_name|default:user.username }}.</p>
 <p>Your attendance record will appear here.</p>
+
+<section class="mt-4" aria-labelledby="notifications-heading">
+  <h2 class="h4" id="notifications-heading">Notifications</h2>
+  {% include "notifications/list.html" with notifications=user.notifications.all|slice:":5" only %}
+  <a href="{% url 'notifications:inbox' %}">See all notifications</a>
+</section>
 {% endblock %}

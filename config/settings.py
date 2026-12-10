@@ -13,6 +13,8 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 import os
 from pathlib import Path
 
+from django.core.exceptions import ImproperlyConfigured
+
 from dotenv import load_dotenv
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -28,13 +30,17 @@ load_dotenv(BASE_DIR / '.env')
 
 # SECURITY WARNING: keep the secret key used in production secret!
 # Read from the environment when deployed; the fallback is for local development only.
-SECRET_KEY = os.environ.get(
-    'DJANGO_SECRET_KEY',
-    'django-insecure-local-dev-only-change-me',
+SECRET_KEY = (
+    os.environ.get('DJANGO_SECRET_KEY')
+    or 'django-insecure-local-dev-only-change-me'
 )
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.environ.get('DJANGO_DEBUG', '1') == '1'
+
+# SCRUM-18: never go live with the public development key.
+if not DEBUG and SECRET_KEY.startswith('django-insecure'):
+    raise ImproperlyConfigured('Set DJANGO_SECRET_KEY in .env before turning DEBUG off.')
 
 ALLOWED_HOSTS = os.environ.get('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',')
 
@@ -54,6 +60,7 @@ INSTALLED_APPS = [
     'enrolments',  # students on modules (SCRUM-23)
     'attendance',  # lecturers mark attendance (SCRUM-16)
     'reports',  # attendance reports, exports and charts (SCRUM-25)
+    'notifications',  # in-app notifications and absence email designs (SCRUM-26, SCRUM-84)
     'core',  # shared layout helpers used by templates/partials (SCRUM-81)
 ]
 
@@ -86,6 +93,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'notifications.context_processors.notifications',
             ],
         },
     },
@@ -161,6 +169,25 @@ STATICFILES_DIRS = [BASE_DIR / 'static']
 LOGIN_URL = 'login'
 LOGIN_REDIRECT_URL = 'home'
 LOGOUT_REDIRECT_URL = 'login'
+
+# SCRUM-18: keep student data safe.
+# Cookies cannot be read by page scripts, and pages cannot be shown inside other sites.
+SESSION_COOKIE_HTTPONLY = True
+X_FRAME_OPTIONS = 'DENY'
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = 'same-origin'
+
+# When the system goes live, put DJANGO_HTTPS=1 in .env: every page then needs a secure
+# (https) connection, and the login cookies are only sent over https.
+# Left off while developing on http://localhost.
+if os.environ.get('DJANGO_HTTPS', '0') == '1':
+    SECURE_SSL_REDIRECT = True
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = 60 * 60 * 24 * 365  # browsers remember to use https for a year
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    # The web server in front of Django (e.g. nginx) says when the visitor used https.
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field

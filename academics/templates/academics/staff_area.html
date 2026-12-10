@@ -22,7 +22,11 @@
             <td>{{ session.date|date:"d M Y" }}</td>
             <td>{{ session.time_range }}</td>
             <td>{{ session.room }}</td>
-            <td><a href="{% url 'academics:staff-class-students' session.pk %}">View students</a></td>
+            <td>
+              <a href="{% url 'academics:staff-class-students' session.pk %}">View students</a>
+              {% if session.cancelled %}<span class="badge text-bg-danger ms-1">Cancelled</span>
+              {% else %} · <a href="{% url 'academics:class-cancel' session.pk %}">Cancel class</a>{% endif %}
+            </td>
           </tr>
         {% empty %}
           <tr><td colspan="5">No classes assigned.</td></tr>
