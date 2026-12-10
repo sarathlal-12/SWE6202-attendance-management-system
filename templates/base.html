@@ -53,7 +53,7 @@
               <li class="nav-item"><a class="nav-link{% if current == 'attendance' and request.resolver_match.app_name == 'reports' %} active{% endif %}" href="{% url 'reports:attendance' %}">Reports</a></li>
             {% elif user.is_authenticated and user.is_student %}
               <li class="nav-item"><a class="nav-link{% if current == 'home' %} active{% endif %}" {% if current == 'home' %}aria-current="page" {% endif %}href="{% url 'home' %}">Dashboard</a></li>
-              <li class="nav-item"><a class="nav-link" href="#">My Attendance</a></li>
+              <li class="nav-item"><a class="nav-link{% if current == 'my' or current == 'my-module' %} active{% endif %}" {% if current == 'my' or current == 'my-module' %}aria-current="page" {% endif %}href="{% url 'attendance:my' %}">My Attendance</a></li>
               <li class="nav-item"><a class="nav-link" href="#">Check In</a></li>
             {% else %}
               <li class="nav-item"><a class="nav-link{% if current == 'home' %} active{% endif %}" {% if current == 'home' %}aria-current="page" {% endif %}href="{% url 'home' %}">Home</a></li>
