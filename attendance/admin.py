@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import AttendanceChange, AttendanceRecord
+from .models import AttendanceChange, AttendanceRecord, CheckIn
 
 
 class ReadOnlyAdmin(admin.ModelAdmin):
@@ -28,3 +28,10 @@ class AttendanceChangeAdmin(ReadOnlyAdmin):
     list_display = ["changed_at", "record", "old_status", "new_status", "reason", "changed_by"]
     list_filter = ["new_status"]
     search_fields = ["record__student__username", "record__student__last_name", "reason"]
+
+
+@admin.register(CheckIn)
+class CheckInAdmin(ReadOnlyAdmin):
+    list_display = ["requested_at", "session", "student", "status", "decided_by"]
+    list_filter = ["status"]
+    search_fields = ["student__username", "student__last_name", "student__student_id"]

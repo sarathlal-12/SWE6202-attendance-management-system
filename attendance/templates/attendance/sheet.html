@@ -31,6 +31,8 @@
     <div class="alert alert-info">This class is already marked. To change a saved mark, give a reason below. Every change is kept in the history.</div>
   {% endif %}
 
+  {% if can_mark and rows %}{% include "attendance/checkin_panel.html" with session=session pending=pending_check_ins only %}{% endif %}
+
   {% if not rows %}
     <p>No students enrolled in this module.</p>
   {% else %}
@@ -96,5 +98,45 @@
     {% include "attendance/change_list.html" with changes=changes show_class=False only %}
   </section>
   {% endif %}
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+{% if can_mark and rows %}
+{# SCRUM-82: a pop-up for each new "I'm Present" request, and tick Present on the sheet when one is approved. #}
+<div id="checkin-toasts" class="toast-container position-fixed bottom-0 end-0 p-3"></div>
+<script>
+(() => {
+  const items = () => document.querySelectorAll("#checkin-panel [data-checkin-id]");
+  const seen = new Set([...items()].map((li) => li.dataset.checkinId));
+  const box = document.getElementById("checkin-toasts");
+
+  function popUp(name) {
+    const toast = document.createElement("div");
+    toast.className = "toast align-items-center text-bg-primary border-0";
+    toast.setAttribute("role", "status");
+    toast.innerHTML = '<div class="d-flex"><div class="toast-body"></div>' +
+      '<button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button></div>';
+    toast.querySelector(".toast-body").textContent = name + " says \u201cI'm Present\u201d";
+    box.append(toast);
+    toast.addEventListener("hidden.bs.toast", () => toast.remove());
+    new bootstrap.Toast(toast, { delay: 8000 }).show();
+  }
+
+  document.body.addEventListener("htmx:afterSwap", () => {
+    items().forEach((li) => {
+      if (!seen.has(li.dataset.checkinId)) {
+        seen.add(li.dataset.checkinId);
+        popUp(li.dataset.name);
+      }
+    });
+  });
+
+  document.body.addEventListener("checkinApproved", (event) => {
+    const present = document.querySelector('input[name="status_' + event.detail.student + '"][value="PRESENT"]');
+    if (present) present.checked = true;
+  });
+})();
+</script>
 {% endif %}
 {% endblock %}
