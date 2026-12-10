@@ -3,6 +3,9 @@
 {% block title %}Attendance report{% endblock %}
 {% block content %}
 <h1>Attendance report</h1>
+<div class="mb-3">
+  <a class="btn btn-outline-primary btn-sm" href="{% url 'reports:charts' %}">View module charts</a>
+</div>
 <p>Choose a module, dates, a class or a student. Leave a box empty to include everything in your area.</p>
 
 <form method="get" class="row g-2 align-items-end mb-4" novalidate>
