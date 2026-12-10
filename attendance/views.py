@@ -17,7 +17,7 @@ from enrolments.models import Enrolment
 from academics.staff_views import class_enrolments, lecturer_classes
 
 from .forms import CorrectionForm, SheetForm
-from .models import AttendanceChange, AttendanceRecord
+from .models import AttendanceChange, AttendanceRecord, CheckIn
 
 
 def module_percentages(module, students):
@@ -106,6 +106,8 @@ def sheet(request, pk=None):
         "average": sum(percentages.values()) / len(percentages) if percentages else None,
         "changes": AttendanceChange.objects.filter(record__session=session).select_related(
             "record__student", "changed_by"),
+        # SCRUM-82: "I'm Present" requests waiting for the lecturer.
+        "pending_check_ins": session.check_ins.filter(status=CheckIn.Status.PENDING).select_related("student"),
     })
     return render(request, "attendance/sheet.html", context)
 

@@ -73,3 +73,34 @@ class AttendanceChange(models.Model):
     def __str__(self):
         return (f"{self.record.student}: {self.get_old_status_display()} → "
                 f"{self.get_new_status_display()} by {self.changed_by}")
+
+
+class CheckIn(models.Model):
+    """A student's "I'm Present" request during a running class (SCRUM-82).
+
+    Approving it marks the student Present; declining leaves them unmarked.
+    One request per student per class, so a declined student cannot keep asking.
+    """
+
+    class Status(models.TextChoices):
+        PENDING = "PENDING", "Waiting for the lecturer"
+        APPROVED = "APPROVED", "Approved"
+        DECLINED = "DECLINED", "Declined"
+
+    session = models.ForeignKey(ClassSession, on_delete=models.PROTECT, related_name="check_ins")
+    student = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="check_ins")
+    status = models.CharField(max_length=8, choices=Status.choices, default=Status.PENDING)
+    requested_at = models.DateTimeField(auto_now_add=True)
+    decided_at = models.DateTimeField(null=True, blank=True)
+    decided_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True, related_name="+",
+    )
+
+    class Meta:
+        ordering = ["requested_at", "pk"]
+        constraints = [
+            models.UniqueConstraint(fields=["session", "student"], name="one_check_in_per_class")
+        ]
+
+    def __str__(self):
+        return f"{self.student}: {self.get_status_display()} ({self.session})"

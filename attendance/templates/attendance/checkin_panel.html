@@ -1,0 +1,28 @@
+{# SCRUM-82. The sheet reloads this panel every 5 seconds with HTMX, so new requests appear without a reload. #}
+<section id="checkin-panel" class="card mb-3" aria-labelledby="checkin-heading"
+         hx-get="{% url 'attendance:check-in-pending' session.pk %}" hx-trigger="every 5s" hx-swap="outerHTML">
+  <div class="card-header d-flex align-items-center gap-2">
+    <h2 class="h6 mb-0" id="checkin-heading">Pending requests</h2>
+    <span class="badge rounded-pill {% if pending %}text-bg-warning{% else %}text-bg-secondary{% endif %}" aria-label="{{ pending|length }} pending">{{ pending|length }}</span>
+  </div>
+  <ul class="list-group list-group-flush">
+    {% for request in pending %}
+      {% with name=request.student.get_full_name|default:request.student.username %}
+      <li class="list-group-item d-flex flex-wrap align-items-center justify-content-between gap-2"
+          data-checkin-id="{{ request.pk }}" data-name="{{ name }}">
+        <span><strong>{{ name }}</strong>{% if request.student.student_id %} ({{ request.student.student_id }}){% endif %}
+          <span class="text-muted small">· {{ request.requested_at|time:"H:i" }}</span></span>
+        <form method="post" action="{% url 'attendance:check-in-decide' session.pk request.pk %}"
+              hx-post="{% url 'attendance:check-in-decide' session.pk request.pk %}" hx-target="#checkin-panel" hx-swap="outerHTML"
+              class="d-flex gap-2">
+          {% csrf_token %}
+          <button type="submit" name="action" value="approve" class="btn btn-sm btn-success">Approve</button>
+          <button type="submit" name="action" value="decline" class="btn btn-sm btn-outline-danger">Decline</button>
+        </form>
+      </li>
+      {% endwith %}
+    {% empty %}
+      <li class="list-group-item text-muted">No pending requests.</li>
+    {% endfor %}
+  </ul>
+</section>
