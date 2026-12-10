@@ -11,6 +11,8 @@ from django.template.defaultfilters import pluralize
 from django.utils import timezone
 from django.utils.dateparse import parse_date
 from django.views.decorators.http import require_http_methods
+from django.views.decorators.http import require_safe
+from enrolments.models import Enrolment
 
 from academics.staff_views import class_enrolments, lecturer_classes
 
@@ -180,3 +182,82 @@ def records(request):
     return render(request, "attendance/records.html", {
         "q": query, "page": Paginator(found, 50).get_page(request.GET.get("page")),
     })
+
+
+# ---- Student "My Attendance" (SCRUM-19) ----------------------------------------------
+
+def _student_module_stats(records_queryset):
+    """Count Present, Late, Absent and compute attendance % for one module."""
+    total = records_queryset.count()
+    present = records_queryset.filter(status=AttendanceRecord.Status.PRESENT).count()
+    late = records_queryset.filter(status=AttendanceRecord.Status.LATE).count()
+    absent = records_queryset.filter(status=AttendanceRecord.Status.ABSENT).count()
+    # Late counts as attended, matching AttendanceRecord.ATTENDED.
+    attended = present + late
+    percent = round((attended / total) * 100, 1) if total > 0 else None
+    return {
+        "total": total,
+        "present": present,
+        "late": late,
+        "absent": absent,
+        "percent": percent,
+    }
+
+
+@require_safe
+def my_attendance(request):
+    """List the logged-in student's modules with their attendance percentage."""
+    if not request.user.is_student:
+        raise PermissionDenied
+
+    enrolments = (
+        Enrolment.objects.filter(student=request.user)
+        .select_related("module", "module__course")
+        .order_by("module__code")
+    )
+    module_cards = []
+    for enrolment in enrolments:
+        # Filter by student=request.user AND ignore cancelled classes (SCRUM-26).
+        records_qs = AttendanceRecord.objects.filter(
+            student=request.user,
+            session__module=enrolment.module,
+            session__cancelled=False,
+        )
+        module_cards.append({
+            "module": enrolment.module,
+            "stats": _student_module_stats(records_qs),
+        })
+
+    return render(request, "attendance/my_attendance.html", {"module_cards": module_cards})
+
+
+@require_safe
+def my_module_attendance(request, module_id):
+    """Show every non-cancelled class the student attended, missed, or was late for."""
+    if not request.user.is_student:
+        raise PermissionDenied
+
+    # Only allow modules this student is enrolled in (others get 404).
+    enrolment = get_object_or_404(
+        Enrolment.objects.select_related("module", "module__course"),
+        student=request.user,
+        module_id=module_id,
+    )
+    student_records = (
+        AttendanceRecord.objects.filter(
+            student=request.user,
+            session__module=enrolment.module,
+            session__cancelled=False,
+        )
+        .select_related("session", "session__room")
+        .order_by("-session__date", "-session__start_time")
+    )
+    return render(
+        request,
+        "attendance/my_module_attendance.html",
+        {
+            "module": enrolment.module,
+            "records": student_records,
+            "stats": _student_module_stats(student_records),
+        },
+    )
