@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Notifications{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="mb-0">Notifications</h1>
+  {% if unread_notifications %}
+    <form method="post" action="{% url 'notifications:mark-all-read' %}">
+      {% csrf_token %}
+      {% include "partials/button.html" with text="Mark all as read" style="outline-primary" only %}
+    </form>
+  {% endif %}
+</div>
+{% include "notifications/list.html" with notifications=notifications only %}
+{% if user.is_admin_role or user.is_staff_member %}
+  <p><a href="{% url 'notifications:email-preview' %}">See the absence email designs</a></p>
+{% endif %}
+{% endblock %}

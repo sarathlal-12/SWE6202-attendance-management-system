@@ -123,6 +123,17 @@ Teammates: exports (SCRUM-20) and charts (SCRUM-22) can reuse `reports.views.rep
 
 Teammates: to change a saved mark in code, call `record.correct(status=..., remark=..., reason=..., user=...)` inside `transaction.atomic()`. It saves the mark and adds an `attendance.models.AttendanceChange` (fields `record`, `changed_by`, `changed_at`, `old_status`, `new_status`, `old_remark`, `new_remark`, `reason`).
 
+### Try "I'm Present" check-in (SCRUM-82)
+
+1. Run `python manage.py migrate` (new check-in table).
+2. As an administrator, add a class for **today** that has already started and hasn't ended yet, and enrol a student on its module.
+3. Log in as the student (a phone works best) and choose **Check In** in the menu. Press **I'm Present**. The page shows "Waiting for your lecturer…" and checks for the answer every few seconds.
+4. In another browser (or a private window), log in as the class's lecturer and open **Take Attendance** for that class. The **Pending requests** panel shows the request with a counter. It refreshes every 5 seconds, and a pop-up appears for each new request, without reloading the page.
+5. **Approve** marks the student Present (the sheet ticks Present straight away). **Decline** leaves them unmarked, and they can't ask again for that class. The lecturer can still change any mark by hand on the sheet.
+6. The button only shows during a running class the student is enrolled on. Classes that haven't started, have ended or were cancelled have no button.
+
+Teammates: requests are in `attendance.models.CheckIn` (fields `session`, `student`, `status`, `requested_at`, `decided_at`, `decided_by`). Approving a student who was already marked by hand goes through `record.correct(...)`, so it appears in the corrections history.
+
 ### If something goes wrong
 
 | Error | Fix |

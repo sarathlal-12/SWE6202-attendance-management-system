@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Absence email preview{% endblock %}
+{% block content %}
+<h1>Absence email preview</h1>
+<div class="alert alert-info">Preview only. Nothing is sent from this page. The sample student is made up.</div>
+<ul>
+  <li>Absent 2 days in a row: the student gets the first email.</li>
+  <li>Absent for more than 4 weeks: the student gets the second email.</li>
+  <li>A student who meets both rules gets both emails.</li>
+</ul>
+{% for email in emails %}
+  <section class="card mb-4" aria-label="{{ email.subject }}">
+    <div class="card-header">
+      <div><strong>To:</strong> {{ email.to }}</div>
+      <div><strong>Subject:</strong> {{ email.subject }}</div>
+    </div>
+    <div class="card-body">{{ email.body|safe }}</div>
+  </section>
+{% endfor %}
+{% endblock %}

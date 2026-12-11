@@ -1,0 +1,25 @@
+{# SCRUM-82. While a request is waiting, HTMX reloads this part every 5 seconds to show the answer. #}
+<div id="checkin-list"{% if waiting %} hx-get="{% url 'attendance:check-in' %}" hx-trigger="every 5s" hx-swap="outerHTML"{% endif %} aria-live="polite">
+  {% for row in rows %}
+    <div class="card mb-3">
+      <div class="card-body">
+        <h2 class="h5 card-title">{{ row.session.module }}</h2>
+        <p class="card-text">{{ row.session.time_range }} · {{ row.session.room }} · {{ row.session.lecturer.get_full_name|default:row.session.lecturer.username }}</p>
+        {% if row.mark %}
+          <p class="mb-0"><span class="badge text-bg-success">Marked {{ row.mark.get_status_display }}</span></p>
+        {% elif row.request.status == "PENDING" %}
+          <p class="mb-0"><span class="badge text-bg-warning">Waiting for your lecturer…</span></p>
+        {% elif row.request.status == "DECLINED" %}
+          <p class="mb-0"><span class="badge text-bg-danger">Declined</span> Speak to your lecturer.</p>
+        {% else %}
+          <form method="post" action="{% url 'attendance:check-in-class' row.session.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-accent btn-lg w-100">I'm Present</button>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+  {% empty %}
+    <p class="text-muted">You have no class running right now. The button appears here when one of your classes starts.</p>
+  {% endfor %}
+</div>

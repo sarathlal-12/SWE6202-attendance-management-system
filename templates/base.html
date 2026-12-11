@@ -41,6 +41,7 @@
               <li class="nav-item"><a class="nav-link{% if current == 'timetable' %} active{% endif %}" href="{% url 'academics:timetable' %}">Timetable</a></li>
               <li class="nav-item"><a class="nav-link" href="{% url 'accounts:user-list' %}">Users</a></li>
               <li class="nav-item"><a class="nav-link{% if current == 'attendance' and request.resolver_match.app_name == 'reports' %} active{% endif %}" href="{% url 'reports:attendance' %}">Reports</a></li>
+              <li class="nav-item"><a class="nav-link{% if current == 'charts' or current == 'module-chart' %} active{% endif %}" href="{% url 'reports:charts' %}">Charts</a></li>
               <li class="nav-item"><a class="nav-link{% if current == 'changes' or current == 'records' or current == 'correct' %} active{% endif %}" href="{% url 'attendance:changes' %}">Corrections</a></li>
             {% elif user.is_authenticated and user.is_staff_member %}
               <li class="nav-item"><a class="nav-link{% if current == 'home' %} active{% endif %}" {% if current == 'home' %}aria-current="page" {% endif %}href="{% url 'home' %}">Dashboard</a></li>
@@ -50,11 +51,12 @@
               {% elif user.is_course_manager or user.is_coordinator %}
                 <li class="nav-item"><a class="nav-link" href="{% url 'academics:staff-area' %}">My Area</a></li>
               {% endif %}
+              <li class="nav-item"><a class="nav-link{% if current == 'charts' or current == 'module-chart' %} active{% endif %}" href="{% url 'reports:charts' %}">Charts</a></li>
               <li class="nav-item"><a class="nav-link{% if current == 'attendance' and request.resolver_match.app_name == 'reports' %} active{% endif %}" href="{% url 'reports:attendance' %}">Reports</a></li>
             {% elif user.is_authenticated and user.is_student %}
               <li class="nav-item"><a class="nav-link{% if current == 'home' %} active{% endif %}" {% if current == 'home' %}aria-current="page" {% endif %}href="{% url 'home' %}">Dashboard</a></li>
-              <li class="nav-item"><a class="nav-link" href="#">My Attendance</a></li>
-              <li class="nav-item"><a class="nav-link" href="#">Check In</a></li>
+              <li class="nav-item"><a class="nav-link{% if current == 'my' or current == 'my-module' %} active{% endif %}" {% if current == 'my' or current == 'my-module' %}aria-current="page" {% endif %}href="{% url 'attendance:my' %}">My Attendance</a></li>
+              <li class="nav-item"><a class="nav-link{% if current == 'check-in' %} active{% endif %}" {% if current == 'check-in' %}aria-current="page" {% endif %}href="{% url 'attendance:check-in' %}">Check In</a></li>
             {% else %}
               <li class="nav-item"><a class="nav-link{% if current == 'home' %} active{% endif %}" {% if current == 'home' %}aria-current="page" {% endif %}href="{% url 'home' %}">Home</a></li>
               <li class="nav-item"><a class="nav-link{% if current == 'login' %} active{% endif %}" {% if current == 'login' %}aria-current="page" {% endif %}href="{% url 'login' %}">Login</a></li>
@@ -62,6 +64,7 @@
           </ul>
           {% endwith %}
           {% if user.is_authenticated %}
+            <a class="nav-link text-white ms-lg-3" href="{% url 'notifications:inbox' %}">Notifications{% if unread_notifications %} <span class="badge text-bg-warning">{{ unread_notifications }}<span class="visually-hidden"> unread</span></span>{% endif %}</a>
             <span class="navbar-text ms-lg-3 small">
               {{ user.get_full_name|default:user.username }} ({{ user.get_role_display }})
             </span>

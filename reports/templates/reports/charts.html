@@ -1,0 +1,207 @@
+{% extends "base.html" %}
+{% block title %}Attendance Charts{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div>
+    <h1 class="mb-0">Module Attendance Charts</h1>
+    <p class="text-muted mb-0">Interactive attendance analytics for your area. Click any bar to inspect that module.</p>
+  </div>
+  <a href="{% url 'reports:attendance' %}" class="btn btn-outline-primary btn-sm">Back to Reports</a>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="card shadow-sm h-100"><div class="card-body">
+      <div class="small text-muted">Modules</div>
+      <div class="fs-4 fw-bold">{{ summary.modules_count }}</div>
+    </div></div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card shadow-sm h-100"><div class="card-body">
+      <div class="small text-muted">Overall Attendance</div>
+      <div class="fs-4 fw-bold">{% if summary.overall_percent is not None %}{{ summary.overall_percent }}%{% else %}—{% endif %}</div>
+    </div></div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card shadow-sm h-100"><div class="card-body">
+      <div class="small text-muted">Marked Records</div>
+      <div class="fs-4 fw-bold">{{ summary.total_records }}</div>
+    </div></div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card shadow-sm h-100"><div class="card-body">
+      <div class="small text-muted">Modules Below 75%</div>
+      <div class="fs-4 fw-bold {% if summary.low_modules %}text-danger{% else %}text-success{% endif %}">{{ summary.low_modules }}</div>
+    </div></div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  {% if can_compare %}
+    <div class="col-12 col-lg-8">
+      <div class="card shadow-sm h-100">
+        <div class="card-body">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <h2 class="h5 mb-0">Compare Modules in Your Area</h2>
+            {% if compare_labels %}
+              <div class="btn-group btn-group-sm" role="group" aria-label="Chart mode">
+                <button type="button" class="btn btn-primary" id="btn-mode-pct">Attendance %</button>
+                <button type="button" class="btn btn-outline-primary" id="btn-mode-stack">Present / Late / Absent</button>
+              </div>
+            {% endif %}
+          </div>
+          {% if compare_labels %}
+            <canvas id="compare-modules-chart" height="130"></canvas>
+            <p class="small text-muted mt-2 mb-0">Tip: Click a bar to open that module's semester trend. Red bars are below 75%.</p>
+          {% else %}
+            <p class="text-muted mb-0">No modules found in your area yet.</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  {% endif %}
+
+  <div class="col-12 {% if can_compare %}col-lg-4{% else %}col-lg-6{% endif %}">
+    <div class="card shadow-sm h-100">
+      <div class="card-body d-flex flex-column">
+        <h2 class="h5 mb-3">Overall Breakdown</h2>
+        {% if summary.total_records %}
+          <div class="my-auto">
+            <canvas id="overall-doughnut-chart" height="200"></canvas>
+          </div>
+        {% else %}
+          <p class="text-muted mb-0">No attendance marked in your area yet.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<h2 class="h5 mb-3">Modules</h2>
+<div class="row g-3">
+  {% for item in module_cards %}
+    <div class="col-12 col-md-6 col-lg-4">
+      <div class="card h-100 shadow-sm">
+        <div class="card-body d-flex flex-column">
+          <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+            <span class="badge bg-primary">{{ item.module.code }}</span>
+            {% if item.percent is not None %}
+              <span class="badge {% if item.percent >= 75 %}bg-success{% else %}bg-danger{% endif %}">{{ item.percent }}%</span>
+            {% endif %}
+          </div>
+          <h3 class="h5 mb-1">{{ item.module.name }}</h3>
+          <p class="small text-muted mb-3">{{ item.module.course.name }}</p>
+          <a href="{% url 'reports:module-chart' item.module.pk %}" class="btn btn-outline-primary mt-auto">
+            View semester chart
+          </a>
+        </div>
+      </div>
+    </div>
+  {% empty %}
+    <div class="col-12">
+      <div class="alert alert-info mb-0">No modules in your area yet.</div>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{{ overall_breakdown|json_script:"overall-breakdown" }}
+{% if can_compare and compare_labels %}
+  {{ compare_labels|json_script:"compare-labels" }}
+  {{ compare_values|json_script:"compare-values" }}
+  {{ compare_urls|json_script:"compare-urls" }}
+  {{ compare_present|json_script:"compare-present" }}
+  {{ compare_late|json_script:"compare-late" }}
+  {{ compare_absent|json_script:"compare-absent" }}
+{% endif %}
+<script>
+  const breakdown = JSON.parse(document.getElementById("overall-breakdown").textContent);
+  const doughnutEl = document.getElementById("overall-doughnut-chart");
+  if (doughnutEl) {
+    new Chart(doughnutEl, {
+      type: "doughnut",
+      data: {
+        labels: ["Present", "Late", "Absent"],
+        datasets: [{
+          data: breakdown,
+          backgroundColor: ["#198754", "#C9A227", "#dc3545"],
+          borderWidth: 2
+        }]
+      },
+      options: {
+        cutout: "60%",
+        plugins: { legend: { position: "bottom" } }
+      }
+    });
+  }
+
+  const compareEl = document.getElementById("compare-modules-chart");
+  if (compareEl) {
+    const labels = JSON.parse(document.getElementById("compare-labels").textContent);
+    const values = JSON.parse(document.getElementById("compare-values").textContent);
+    const urls = JSON.parse(document.getElementById("compare-urls").textContent);
+    const present = JSON.parse(document.getElementById("compare-present").textContent);
+    const late = JSON.parse(document.getElementById("compare-late").textContent);
+    const absent = JSON.parse(document.getElementById("compare-absent").textContent);
+
+    const barColors = values.map(v => v >= 75 ? "#1F2A44" : "#dc3545");
+    const targetLine = values.map(() => 75);
+
+    let compareChart = null;
+    function renderCompare(mode) {
+      if (compareChart) compareChart.destroy();
+      const isStack = mode === "stack";
+      compareChart = new Chart(compareEl, {
+        type: "bar",
+        data: isStack ? {
+          labels: labels,
+          datasets: [
+            { label: "Present", data: present, backgroundColor: "#198754", stack: "s" },
+            { label: "Late", data: late, backgroundColor: "#C9A227", stack: "s" },
+            { label: "Absent", data: absent, backgroundColor: "#dc3545", stack: "s" }
+          ]
+        } : {
+          labels: labels,
+          datasets: [
+            { label: "Attendance %", data: values, backgroundColor: barColors, borderRadius: 4, order: 2 },
+            { label: "75% Target", data: targetLine, type: "line", borderColor: "#C9A227", borderDash: [6, 4], pointRadius: 0, fill: false, order: 1 }
+          ]
+        },
+        options: {
+          onHover: (e, elements) => { e.native.target.style.cursor = elements.length ? "pointer" : "default"; },
+          onClick: (e, elements) => { if (elements.length) window.location.href = urls[elements[0].index]; },
+          scales: isStack
+            ? { x: { stacked: true }, y: { stacked: true, beginAtZero: true, title: { display: true, text: "Marks" } } }
+            : { y: { beginAtZero: true, max: 100, title: { display: true, text: "%" } } },
+          plugins: {
+            tooltip: {
+              callbacks: {
+                afterBody: (items) => {
+                  const i = items[0].dataIndex;
+                  return `Present: ${present[i]} | Late: ${late[i]} | Absent: ${absent[i]}`;
+                }
+              }
+            }
+          }
+        }
+      });
+    }
+
+    renderCompare("pct");
+    const btnPct = document.getElementById("btn-mode-pct");
+    const btnStack = document.getElementById("btn-mode-stack");
+    btnPct.addEventListener("click", () => {
+      btnPct.className = "btn btn-primary";
+      btnStack.className = "btn btn-outline-primary";
+      renderCompare("pct");
+    });
+    btnStack.addEventListener("click", () => {
+      btnStack.className = "btn btn-primary";
+      btnPct.className = "btn btn-outline-primary";
+      renderCompare("stack");
+    });
+  }
+</script>
+{% endblock %}

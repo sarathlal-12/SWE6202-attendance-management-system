@@ -1,0 +1,6 @@
+<p>Dear {{ student_name }},</p>
+<p>You were marked <strong>absent</strong> in <strong>{{ module }}</strong> on 2 days in a row:</p>
+<ul>{% for day in absent_dates %}<li>{{ day }}</li>{% endfor %}</ul>
+<p>If you were ill or something stopped you coming, please tell your lecturer. Missing classes can affect your results.</p>
+<p>If you need help, contact {{ contact }}.</p>
+<p>University of Greater Manchester – Academic Centre RAK</p>

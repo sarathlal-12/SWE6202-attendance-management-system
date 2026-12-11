@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}{{ module.code }} Attendance{% endblock %}
+
+{% block content %}
+<div class="mb-3">
+  <a href="{% url 'attendance:my' %}" class="btn btn-sm btn-outline-primary">&larr; Back to My Attendance</a>
+</div>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div>
+    <h1 class="h2 mb-0">{{ module.code }} — {{ module.name }}</h1>
+    <p class="text-muted mb-0">{{ module.course.name }}</p>
+  </div>
+  {% if stats.percent is not None %}
+    <span class="badge fs-5 {% if stats.percent >= 75 %}bg-success{% else %}bg-danger{% endif %}">
+      {{ stats.percent }}%
+    </span>
+  {% endif %}
+</div>
+
+<div class="row g-2 mb-4 text-center">
+  <div class="col-4">
+    <div class="p-2 border rounded bg-light">
+      <div class="small text-muted">Present</div>
+      <div class="fs-5 fw-bold text-success">{{ stats.present }}</div>
+    </div>
+  </div>
+  <div class="col-4">
+    <div class="p-2 border rounded bg-light">
+      <div class="small text-muted">Late</div>
+      <div class="fs-5 fw-bold text-warning">{{ stats.late }}</div>
+    </div>
+  </div>
+  <div class="col-4">
+    <div class="p-2 border rounded bg-light">
+      <div class="small text-muted">Missed</div>
+      <div class="fs-5 fw-bold text-danger">{{ stats.absent }}</div>
+    </div>
+  </div>
+</div>
+
+{# Phone view: stacked cards so nothing squishes #}
+<div class="d-md-none d-flex flex-column gap-2">
+  {% for record in records %}
+    <div class="card shadow-sm">
+      <div class="card-body py-2 px-3 d-flex justify-content-between align-items-center gap-2">
+        <div>
+          <div class="fw-semibold">{{ record.session.date|date:"D d M Y" }}</div>
+          <div class="small text-muted">{{ record.session.time_range }} · Room {{ record.session.room }}</div>
+          {% if record.remark %}
+            <div class="small text-muted mt-1">{{ record.remark }}</div>
+          {% endif %}
+        </div>
+        {% if record.status == "PRESENT" %}
+          <span class="badge bg-success">Attended</span>
+        {% elif record.status == "LATE" %}
+          <span class="badge bg-warning text-dark">Late</span>
+        {% else %}
+          <span class="badge bg-danger">Missed</span>
+        {% endif %}
+      </div>
+    </div>
+  {% empty %}
+    <div class="alert alert-info mb-0">No classes marked for this module yet.</div>
+  {% endfor %}
+</div>
+
+{# Tablet / laptop view: table #}
+<div class="d-none d-md-block table-responsive">
+  <table class="table table-striped table-hover align-middle uni-table">
+    <thead>
+      <tr>
+        <th scope="col">Date</th>
+        <th scope="col">Time</th>
+        <th scope="col">Room</th>
+        <th scope="col">Status</th>
+        <th scope="col">Remark</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for record in records %}
+        <tr>
+          <td>{{ record.session.date|date:"D d M Y" }}</td>
+          <td>{{ record.session.time_range }}</td>
+          <td>{{ record.session.room }}</td>
+          <td>
+            {% if record.status == "PRESENT" %}
+              <span class="badge bg-success">Attended</span>
+            {% elif record.status == "LATE" %}
+              <span class="badge bg-warning text-dark">Late</span>
+            {% else %}
+              <span class="badge bg-danger">Missed</span>
+            {% endif %}
+          </td>
+          <td>{{ record.remark|default:"—" }}</td>
+        </tr>
+      {% empty %}
+        <tr>
+          <td colspan="5" class="text-center text-muted">No classes marked for this module yet.</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

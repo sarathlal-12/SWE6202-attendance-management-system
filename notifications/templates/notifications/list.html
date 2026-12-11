@@ -1,0 +1,11 @@
+{% comment %}A list of notifications. Used on the inbox page and on the student home page.{% endcomment %}
+<ul class="list-group mb-3">
+  {% for note in notifications %}
+    <li class="list-group-item d-flex justify-content-between align-items-start gap-2{% if not note.read %} list-group-item-warning{% endif %}">
+      <span>{% if not note.read %}<span class="badge text-bg-warning me-1">New</span>{% endif %}{{ note.message }}</span>
+      <small class="text-muted text-nowrap">{{ note.created_at|date:"d M Y H:i" }}</small>
+    </li>
+  {% empty %}
+    <li class="list-group-item">You have no notifications.</li>
+  {% endfor %}
+</ul>
