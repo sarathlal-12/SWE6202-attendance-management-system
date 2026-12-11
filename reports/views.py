@@ -33,6 +33,19 @@ def report_sessions(user):
     raise PermissionDenied
 
 
+def export_modules(user, sessions):
+    modules = Module.objects.all()
+    if user.is_admin_role:
+        return modules
+    if user.is_course_manager:
+        return modules.filter(course_id=user.course_id)
+    if user.is_coordinator:
+        return modules.filter(course__division_id=user.division_id)
+    return modules.filter(
+        Q(pk__in=sessions.values("module_id")) | Q(assigned_lecturer=user)
+    )
+
+
 def report_rows(records):
     """One row per student per module: classes marked, present, late, absent and attendance %.
 
@@ -69,7 +82,11 @@ def attendance_report(request):
     sessions = report_sessions(request.user)
     modules = Module.objects.filter(class_sessions__in=sessions).distinct()
     form = ReportForm(request.GET or None, sessions=sessions, modules=modules)
-    context = {"form": form, "warning_percent": WARNING_PERCENT}
+    context = {
+        "form": form,
+        "warning_percent": WARNING_PERCENT,
+        "export_modules": export_modules(request.user, sessions).select_related("course"),
+    }
     if form.is_bound and not form.is_valid():
         return render(request, "reports/attendance.html", context)
 

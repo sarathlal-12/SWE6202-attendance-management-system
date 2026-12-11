@@ -25,6 +25,22 @@
   </div>
 </form>
 
+{% if export_modules %}
+  <details class="mb-4"{% if form.module.value %} open{% endif %}>
+    <summary>Download module attendance</summary>
+    <p class="small text-muted mt-2">Downloads include all classes you can access for the module.</p>
+    <ul class="list-group">
+      {% for module in export_modules %}
+        <li class="list-group-item d-flex flex-wrap gap-2 align-items-center">
+          <span class="me-auto">{{ module }} ({{ module.course.code }}, level {{ module.level }})</span>
+          <a class="btn btn-sm btn-outline-primary" href="{% url 'reports:module-excel' module.pk %}" aria-label="Excel for {{ module }}">Download Excel</a>
+          <a class="btn btn-sm btn-outline-primary" href="{% url 'reports:module-pdf' module.pk %}" aria-label="PDF for {{ module }}">Download PDF</a>
+        </li>
+      {% endfor %}
+    </ul>
+  </details>
+{% endif %}
+
 {% if rows is not None %}
   {% if not rows %}
     <p>No attendance has been marked for these choices yet.</p>
