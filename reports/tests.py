@@ -172,19 +172,25 @@ class ReportTests(TestCase):
         response = self.client.get(url)
         self.assertEqual(response.status_code, 200)
         sheet = load_workbook(BytesIO(b"".join(response.streaming_content))).active
-        rows = list(sheet.values)
-        self.agile_classes[1].refresh_from_db()
-        self.assertIn(("Fatima Ali", "2400001", self.agile_classes[1].date,
-                       self.agile_classes[1].time_range, "Late", 0.5),
-                      [(*row[:2], row[2].date(), *row[3:]) for row in rows[2:]])
-        self.assertNotIn(unrelated_class.date, [row[2].date() for row in rows[2:]])
-        unmarked = [row for row in rows[2:] if row[0] == "=1+1"]
-        self.assertEqual(len(unmarked), 4)
-        self.assertTrue(all(row[4:] == ("Not marked", None) for row in unmarked))
-        self.assertEqual(next(cell for cell in sheet["A"] if cell.value == "=1+1").data_type, "s")
+        self.assertEqual(sheet["D5"].value, self.agile.code)
+        self.assertEqual(len(sheet._images), 2)
+        self.assertIn("S11:U11", sheet.merged_cells)
+        student_rows = {row[2].value: row for row in sheet.iter_rows(min_row=11, max_row=38)}
+        fatima = student_rows["Fatima"]
+        self.assertEqual(fatima[1].value, "2400001")
+        self.assertEqual(fatima[3].value, "Ali")
+        self.assertEqual(fatima[5].value, "L")
+        self.assertEqual(fatima[17].value, 0.5)
+        dates = [cell.value for cell in sheet[10][4:17] if cell.value]
+        self.assertEqual(len(dates), 4)
+        self.assertNotIn(unrelated_class.date.strftime("%d/%m/%Y"), " ".join(dates))
+        unmarked = student_rows["=1+1"]
+        self.assertEqual(unmarked[2].data_type, "s")
+        self.assertEqual([cell.value for cell in unmarked[4:8]], ["-"] * 4)
+        self.assertIsNone(unmarked[17].value)
         self.assertContains(self.client.get(URL), url)
 
-    def test_pdf_download_and_direct_export_permissions(self):
+    def test_direct_export_permissions(self):
         for route in ("reports:module-pdf", "reports:module-excel"):
             url = reverse(route, args=[self.market.pk])
             for staff in (self.priya, self.omar, self.aisha):
@@ -193,6 +199,8 @@ class ReportTests(TestCase):
             self.client.force_login(self.fatima)
             self.assertEqual(self.client.get(url).status_code, 403)
 
+    def test_pdf_download_renders_template_data(self):
+        AttendanceRecord.objects.filter(student=self.lina, session__module=self.market).update(status=A)
         self.client.force_login(self.admin)
         response = self.client.get(reverse("reports:module-pdf", args=[self.market.pk]))
         self.assertEqual(response.status_code, 200)
@@ -200,3 +208,6 @@ class ReportTests(TestCase):
         content = b"".join(response.streaming_content)
         self.assertTrue(content.startswith(b"%PDF-"))
         self.assertTrue(content.rstrip().endswith(b"%%EOF"))
+        for value in (b"(Marketing)", b"(Lina)", b"(0.0%)", b"(05/11/2026)", b"(A)"):
+            self.assertTrue(value in content, f"PDF is missing {value!r}")
+        self.assertGreaterEqual(content.count(b"/Subtype /Image"), 2)
