@@ -152,3 +152,51 @@ class ReportTests(TestCase):
             with self.subTest(user=user.username):
                 self.client.force_login(user)
                 self.assertContains(self.client.get(reverse("home")), f'href="{URL}">Reports</a>')
+
+    def test_excel_export_includes_unmarked_students_and_correct_percentages(self):
+        from io import BytesIO
+
+        from openpyxl import load_workbook
+
+        from enrolments.models import Enrolment
+
+        student = User.objects.create_user("new", first_name="=1+1", course=self.swe, year=6)
+        Enrolment.objects.create(student=student, module=self.agile)
+        unrelated_class = ClassSession.objects.create(
+            module=self.agile, date=date(2026, 12, 1), start_time="14:00", end_time="15:00",
+            room=self.agile_classes[0].room, lecturer=self.james,
+        )
+        AttendanceRecord.objects.create(session=unrelated_class, student=self.fatima, status=P)
+        self.client.force_login(self.priya)
+        url = reverse("reports:module-excel", args=[self.agile.pk])
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        sheet = load_workbook(BytesIO(b"".join(response.streaming_content))).active
+        rows = list(sheet.values)
+        self.agile_classes[1].refresh_from_db()
+        self.assertIn(("Fatima Ali", "2400001", self.agile_classes[1].date,
+                       self.agile_classes[1].time_range, "Late", 0.5),
+                      [(*row[:2], row[2].date(), *row[3:]) for row in rows[2:]])
+        self.assertNotIn(unrelated_class.date, [row[2].date() for row in rows[2:]])
+        unmarked = [row for row in rows[2:] if row[0] == "=1+1"]
+        self.assertEqual(len(unmarked), 4)
+        self.assertTrue(all(row[4:] == ("Not marked", None) for row in unmarked))
+        self.assertEqual(next(cell for cell in sheet["A"] if cell.value == "=1+1").data_type, "s")
+        self.assertContains(self.client.get(URL), url)
+
+    def test_pdf_download_and_direct_export_permissions(self):
+        for route in ("reports:module-pdf", "reports:module-excel"):
+            url = reverse(route, args=[self.market.pk])
+            for staff in (self.priya, self.omar, self.aisha):
+                self.client.force_login(staff)
+                self.assertEqual(self.client.get(url).status_code, 404)
+            self.client.force_login(self.fatima)
+            self.assertEqual(self.client.get(url).status_code, 403)
+
+        self.client.force_login(self.admin)
+        response = self.client.get(reverse("reports:module-pdf", args=[self.market.pk]))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Content-Type"], "application/pdf")
+        content = b"".join(response.streaming_content)
+        self.assertTrue(content.startswith(b"%PDF-"))
+        self.assertTrue(content.rstrip().endswith(b"%%EOF"))
