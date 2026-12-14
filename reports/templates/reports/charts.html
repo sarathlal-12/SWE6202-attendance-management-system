@@ -9,6 +9,7 @@
   </div>
   <a href="{% url 'reports:attendance' %}" class="btn btn-outline-primary btn-sm">Back to Reports</a>
 </div>
+{% if settings.has_semester %}<p class="small text-muted mb-3">Showing the current semester: {{ settings.semester_start|date:"j M Y" }} to {{ settings.semester_end|date:"j M Y" }}.</p>{% endif %}
 
 <div class="row g-3 mb-4">
   <div class="col-6 col-md-3">
@@ -31,7 +32,7 @@
   </div>
   <div class="col-6 col-md-3">
     <div class="card shadow-sm h-100"><div class="card-body">
-      <div class="small text-muted">Modules Below 75%</div>
+      <div class="small text-muted">Modules Below {{ low_attendance_percent }}%</div>
       <div class="fs-4 fw-bold {% if summary.low_modules %}text-danger{% else %}text-success{% endif %}">{{ summary.low_modules }}</div>
     </div></div>
   </div>
@@ -53,7 +54,7 @@
           </div>
           {% if compare_labels %}
             <canvas id="compare-modules-chart" height="130"></canvas>
-            <p class="small text-muted mt-2 mb-0">Tip: Click a bar to open that module's semester trend. Red bars are below 75%.</p>
+            <p class="small text-muted mt-2 mb-0">Tip: Click a bar to open that module's semester trend. Red bars are below {{ low_attendance_percent }}%.</p>
           {% else %}
             <p class="text-muted mb-0">No modules found in your area yet.</p>
           {% endif %}
@@ -87,7 +88,7 @@
           <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
             <span class="badge bg-primary">{{ item.module.code }}</span>
             {% if item.percent is not None %}
-              <span class="badge {% if item.percent >= 75 %}bg-success{% else %}bg-danger{% endif %}">{{ item.percent }}%</span>
+              <span class="badge {% if item.percent >= low_attendance_percent %}bg-success{% else %}bg-danger{% endif %}">{{ item.percent }}%</span>
             {% endif %}
           </div>
           <h3 class="h5 mb-1">{{ item.module.name }}</h3>
@@ -108,6 +109,7 @@
 
 {% block extra_js %}
 {{ overall_breakdown|json_script:"overall-breakdown" }}
+{{ low_attendance_percent|json_script:"low-attendance-percent" }}
 {% if can_compare and compare_labels %}
   {{ compare_labels|json_script:"compare-labels" }}
   {{ compare_values|json_script:"compare-values" }}
@@ -117,6 +119,7 @@
   {{ compare_absent|json_script:"compare-absent" }}
 {% endif %}
 <script>
+  const lowLimit = JSON.parse(document.getElementById("low-attendance-percent").textContent);
   const breakdown = JSON.parse(document.getElementById("overall-breakdown").textContent);
   const doughnutEl = document.getElementById("overall-doughnut-chart");
   if (doughnutEl) {
@@ -146,8 +149,8 @@
     const late = JSON.parse(document.getElementById("compare-late").textContent);
     const absent = JSON.parse(document.getElementById("compare-absent").textContent);
 
-    const barColors = values.map(v => v >= 75 ? "#1F2A44" : "#dc3545");
-    const targetLine = values.map(() => 75);
+    const barColors = values.map(v => v >= lowLimit ? "#1F2A44" : "#dc3545");
+    const targetLine = values.map(() => lowLimit);
 
     let compareChart = null;
     function renderCompare(mode) {
@@ -166,7 +169,7 @@
           labels: labels,
           datasets: [
             { label: "Attendance %", data: values, backgroundColor: barColors, borderRadius: 4, order: 2 },
-            { label: "75% Target", data: targetLine, type: "line", borderColor: "#C9A227", borderDash: [6, 4], pointRadius: 0, fill: false, order: 1 }
+            { label: `${lowLimit}% Target`, data: targetLine, type: "line", borderColor: "#C9A227", borderDash: [6, 4], pointRadius: 0, fill: false, order: 1 }
           ]
         },
         options: {

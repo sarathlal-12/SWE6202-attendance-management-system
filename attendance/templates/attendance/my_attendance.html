@@ -3,7 +3,9 @@
 
 {% block content %}
 <h1 class="h2 mb-1">My Attendance</h1>
-<p class="text-muted mb-3">Tap a module to see each class you attended, missed, or were late for.</p>
+<p class="text-muted mb-3">Tap a module to see each class you attended, missed, or were late for.
+  Below {{ low_attendance_percent }}% is shown in red.</p>
+{% if settings.has_semester %}<p class="small text-muted">Showing the current semester: {{ settings.semester_start|date:"j M Y" }} to {{ settings.semester_end|date:"j M Y" }}.</p>{% endif %}
 
 <div class="row g-3">
   {% for item in module_cards %}
@@ -16,7 +18,7 @@
               <h2 class="h5 card-title mb-0">{{ item.module.name }}</h2>
             </div>
             {% if item.stats.percent is not None %}
-              <span class="badge fs-6 {% if item.stats.percent >= 75 %}bg-success{% else %}bg-danger{% endif %}">
+              <span class="badge fs-6 {% if item.stats.percent >= low_attendance_percent %}bg-success{% else %}bg-danger{% endif %}">
                 {{ item.stats.percent }}%
               </span>
             {% else %}
@@ -27,7 +29,7 @@
           {% if item.stats.percent is not None %}
             <div class="progress mb-2" style="height: 10px;" role="progressbar"
                  aria-valuenow="{{ item.stats.percent }}" aria-valuemin="0" aria-valuemax="100">
-              <div class="progress-bar {% if item.stats.percent >= 75 %}bg-success{% else %}bg-danger{% endif %}"
+              <div class="progress-bar {% if item.stats.percent >= low_attendance_percent %}bg-success{% else %}bg-danger{% endif %}"
                    data-attendance-percent="{{ item.stats.percent }}"></div>
             </div>
             <p class="small text-muted mb-3">

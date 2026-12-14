@@ -11,12 +11,9 @@ from django.views.decorators.http import require_safe
 
 from academics.models import ClassSession, Module
 from attendance.models import AttendanceRecord
+from core.models import get_system_settings
 
 from .forms import ReportForm
-
-# A student below this is highlighted so problems are spotted early.
-WARNING_PERCENT = 80
-
 
 def report_sessions(user):
     """The classes this user may report on. Raises 403 for students and anyone without an area."""
@@ -46,11 +43,14 @@ def export_modules(user, sessions):
     )
 
 
-def report_rows(records):
+def report_rows(records, warning_percent=None):
     """One row per student per module: classes marked, present, late, absent and attendance %.
 
     Late counts as attended, the same as on the attendance sheet. Lowest % first.
+    A row below the low-attendance limit (SCRUM-27 settings) is marked as a warning.
     """
+    if warning_percent is None:
+        warning_percent = get_system_settings().low_attendance_percent
     status = AttendanceRecord.Status
     counts = records.order_by().values(
         "student_id", "student__first_name", "student__last_name", "student__username",
@@ -71,7 +71,7 @@ def report_rows(records):
             "module": c["session__module__code"],
             "total": c["total"], "present": c["present"], "late": c["late"], "absent": c["absent"],
             "percent": percent,
-            "warning": percent < WARNING_PERCENT,
+            "warning": percent < warning_percent,
         })
     rows.sort(key=lambda r: (r["percent"], r["module"], r["student"]))
     return rows
@@ -81,17 +81,20 @@ def report_rows(records):
 def attendance_report(request):
     sessions = report_sessions(request.user)
     modules = Module.objects.filter(class_sessions__in=sessions).distinct()
-    form = ReportForm(request.GET or None, sessions=sessions, modules=modules)
+    rules = get_system_settings()
+    # SCRUM-27: the first visit shows the current semester. Dates the user picks always win.
+    initial = {"date_from": rules.semester_start, "date_to": rules.semester_end} if rules.has_semester else {}
+    form = ReportForm(request.GET or None, sessions=sessions, modules=modules, initial=initial)
     context = {
         "form": form,
-        "warning_percent": WARNING_PERCENT,
+        "warning_percent": rules.low_attendance_percent,
         "export_modules": export_modules(request.user, sessions).select_related("course"),
     }
     if form.is_bound and not form.is_valid():
         return render(request, "reports/attendance.html", context)
 
     records = AttendanceRecord.objects.filter(session__in=sessions)
-    choices = form.cleaned_data if form.is_bound else {}
+    choices = form.cleaned_data if form.is_bound else initial
     if choices.get("module"):
         records = records.filter(session__module=choices["module"])
     if choices.get("date_from"):
@@ -103,7 +106,7 @@ def attendance_report(request):
     if choices.get("student"):
         records = records.filter(student=choices["student"])
 
-    rows = report_rows(records)
+    rows = report_rows(records, rules.low_attendance_percent)
     total = sum(r["total"] for r in rows)
     context.update({
         "rows": rows,
@@ -141,7 +144,8 @@ def charts_dashboard(request):
     """Interactive charts dashboard for the user's area."""
     from django.urls import reverse
 
-    sessions = report_sessions(request.user)
+    rules = get_system_settings()
+    sessions = rules.in_semester(report_sessions(request.user), "date")  # SCRUM-27
     modules = list(report_modules(request.user))
     can_compare = (
         request.user.is_admin_role
@@ -177,7 +181,7 @@ def charts_dashboard(request):
             total_present += c["present"]
             total_late += c["late"]
             total_absent += c["absent"]
-            if pct < 75:
+            if pct < rules.low_attendance_percent:
                 low_modules += 1
         else:
             pct = None
@@ -207,6 +211,8 @@ def charts_dashboard(request):
             "compare_late": compare_late,
             "compare_absent": compare_absent,
             "overall_breakdown": [total_present, total_late, total_absent],
+            "low_attendance_percent": rules.low_attendance_percent,
+            "settings": rules,
             "summary": {
                 "modules_count": len(modules),
                 "overall_percent": overall_percent,
@@ -220,7 +226,8 @@ def charts_dashboard(request):
 @require_safe
 def module_semester_chart(request, module_id):
     """Interactive semester trend & breakdown charts for one module."""
-    sessions = report_sessions(request.user)
+    rules = get_system_settings()
+    sessions = rules.in_semester(report_sessions(request.user), "date")  # SCRUM-27
     module = get_object_or_404(report_modules(request.user), pk=module_id)
 
     status = AttendanceRecord.Status
@@ -261,6 +268,8 @@ def module_semester_chart(request, module_id):
             "late_counts": late_counts,
             "absent_counts": absent_counts,
             "breakdown": [sum_p, sum_l, sum_a],
+            "low_attendance_percent": rules.low_attendance_percent,
+            "settings": rules,
             "stats": {
                 "overall_percent": round(100 * (sum_p + sum_l) / total, 1) if total else None,
                 "classes_count": len(labels),

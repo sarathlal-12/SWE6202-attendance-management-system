@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}System settings{% endblock %}
+{% block content %}
+<h1>System settings</h1>
+<p class="text-muted">These rules apply to the whole system as soon as you save.</p>
+
+<div class="row g-4">
+  <div class="col-12 col-lg-7">
+    {% include "partials/form.html" with submit_text="Save settings" %}
+  </div>
+  <div class="col-12 col-lg-5">
+    <div class="card">
+      <div class="card-body">
+        <h2 class="h5">Now in use</h2>
+        <ul class="mb-2">
+          <li>Low-attendance limit: <strong>{{ current.low_attendance_percent }}%</strong></li>
+          <li>Semester:
+            {% if current.has_semester %}
+              <strong>{{ current.semester_start|date:"j M Y" }} to {{ current.semester_end|date:"j M Y" }}</strong>
+            {% else %}
+              <strong>not set</strong> (every class is shown)
+            {% endif %}
+          </li>
+        </ul>
+        {% if current.updated_by %}
+          <p class="small text-muted mb-0">Last changed by {{ current.updated_by.get_full_name|default:current.updated_by.username }} on {{ current.updated_at|date:"j M Y, H:i" }}.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
