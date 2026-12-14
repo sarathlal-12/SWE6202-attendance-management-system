@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}{{ email.subject }}{% endblock %}
+{% block content %}
+<div class="mb-3">
+  <a href="{% url 'notifications:outbox' %}" class="btn btn-sm btn-outline-primary">&larr; Back to Email outbox</a>
+</div>
+<div class="alert alert-info">Simulation only. This email was not sent.</div>
+<section class="card" aria-label="{{ email.subject }}">
+  <div class="card-header">
+    <div><strong>To:</strong> {{ email.to|default:"No email address" }}</div>
+    <div><strong>Subject:</strong> {{ email.subject }}</div>
+    <div class="small text-muted">{{ email.get_kind_display }} · {{ email.module.code }} · created {{ email.created_at|date:"j M Y, H:i" }}</div>
+  </div>
+  {# The body is built from our own templates with every value escaped (SCRUM-84). #}
+  <div class="card-body">{{ email.body|safe }}</div>
+</section>
+{% endblock %}

@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Email outbox{% endblock %}
+{% block content %}
+<h1>Email outbox</h1>
+<div class="alert alert-info">Simulation only. No email is sent. These are the absence emails the system would have sent.</div>
+<ul>
+  <li>Absent from every class on 2 class days in a row: the first email.</li>
+  <li>The same absence run lasting more than 4 weeks: the second email.</li>
+  <li>Each email goes once per absence run. A Present or Late mark ends the run.</li>
+</ul>
+
+{% if page.object_list %}
+  <div class="table-responsive">
+    <table class="table uni-table align-middle">
+      <thead><tr>
+        <th scope="col">Created</th><th scope="col">Student</th><th scope="col">To</th>
+        <th scope="col">Module</th><th scope="col">Email</th>
+      </tr></thead>
+      <tbody>
+        {% for email in page.object_list %}
+          <tr>
+            <td>{{ email.created_at|date:"j M Y, H:i" }}</td>
+            <td>{{ email.student.get_full_name|default:email.student.username }}</td>
+            <td>{{ email.to|default:"No email address" }}</td>
+            <td>{{ email.module.code }}</td>
+            <td><a href="{% url 'notifications:outbox-email' email.pk %}">{{ email.subject }}</a></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if page.has_other_pages %}
+    <nav aria-label="Outbox pages" class="d-flex gap-2 align-items-center">
+      {% if page.has_previous %}<a class="btn btn-sm btn-outline-primary" href="?page={{ page.previous_page_number }}">Newer</a>{% endif %}
+      <span class="small text-muted">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+      {% if page.has_next %}<a class="btn btn-sm btn-outline-primary" href="?page={{ page.next_page_number }}">Older</a>{% endif %}
+    </nav>
+  {% endif %}
+{% else %}
+  <p>No absence emails yet.</p>
+{% endif %}
+<p class="mt-3"><a href="{% url 'notifications:email-preview' %}">See the absence email designs</a></p>
+{% endblock %}

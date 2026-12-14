@@ -284,6 +284,15 @@ HTMX works on any element, e.g. `<button hx-post="/check-in/" hx-target="#status
 - Code reviewed by another team member through a pull request
 - Merged to `main`
 
+### Automatic absence emails, simulated (SCRUM-85)
+
+Nothing is emailed. When a mark is saved, the system checks each student's record in that module:
+
+- **Absent 2 days in a row:** absent from every class on 2 class days in a row. The student gets the "2 days absent" email.
+- **Absent for more than 4 weeks:** the same absence run covers more than 28 days. The student gets the "4 weeks absent" email as well.
+
+Each email is built from the SCRUM-84 designs and stored once per absence run. A Present or Late mark ends the run. Administrators read them in the **Email outbox** (link on the administrator home page, or `/notifications/outbox/`). After pulling this change, run `python manage.py migrate`.
+
 ### Export module attendance to Excel and PDF (SCRUM-20)
 
 Open Reports, choose a module, then select **Excel** or **PDF**. Both downloads use the same class-list template. The PDF is the print version of the Excel workbook. If there are more than 13 classes or 28 students, the export continues on additional sheets and PDF pages.
