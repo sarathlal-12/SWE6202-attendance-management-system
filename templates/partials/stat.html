@@ -1,0 +1,10 @@
+{% comment %}
+  One summary tile for a dashboard (SCRUM-103).
+      {% include "partials/stat.html" with label="Attendance" value="82%" note="This semester" tone="good" %}
+  tone: good (green), warning (red), accent (gold) or leave out (navy).
+{% endcomment %}
+<div class="uni-stat{% if tone %} is-{{ tone }}{% endif %}">
+  <div class="uni-stat-label">{{ label }}</div>
+  <div class="uni-stat-value">{{ value }}</div>
+  {% if note %}<div class="uni-stat-note">{{ note }}</div>{% endif %}
+</div>

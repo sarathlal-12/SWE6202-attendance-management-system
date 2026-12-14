@@ -1,13 +1,77 @@
 {% extends "base.html" %}
 {% block title %}Student home{% endblock %}
 {% block content %}
-<h1>Student home</h1>
-<p class="lead">Welcome, {{ user.get_full_name|default:user.username }}.</p>
-<p>Your attendance record will appear here.</p>
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+  <div>
+    <h1 class="mb-1">Student home</h1>
+    <p class="lead mb-0">Welcome, {{ user.get_full_name|default:user.username }}.</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    {% url 'attendance:check-in' as checkin_url %}
+    {% include "partials/button.html" with text="I'm Present: check in" href=checkin_url style="accent" only %}
+    {% url 'attendance:my' as my_url %}
+    {% include "partials/button.html" with text="My attendance" href=my_url style="outline-primary" only %}
+  </div>
+</div>
+{% if dash.rules.has_semester %}<p class="small text-muted">Semester: {{ dash.rules.semester_start|date:"j M Y" }} to {{ dash.rules.semester_end|date:"j M Y" }}.</p>{% endif %}
 
-<section class="mt-4" aria-labelledby="notifications-heading">
-  <h2 class="h4" id="notifications-heading">Notifications</h2>
+<div class="row g-3">
+  <div class="col-6 col-lg-3">{% include "partials/stat.html" with label="My attendance" value=dash.shown.text note=dash.shown.note tone=dash.shown.tone only %}</div>
+  <div class="col-6 col-lg-3">{% include "partials/stat.html" with label="Classes marked" value=dash.classes note="Late counts as attended" only %}</div>
+  <div class="col-6 col-lg-3">{% include "partials/stat.html" with label="Absences" value=dash.absences note="Cancelled classes never count" only %}</div>
+  <div class="col-6 col-lg-3">{% include "partials/stat.html" with label="Modules below limit" value=dash.below note=dash.shown.limit_note tone="accent" only %}</div>
+</div>
+
+<div class="row g-4">
+  <div class="col-12 col-xl-7">
+    <div class="uni-section-title"><h2>My modules</h2><a class="btn btn-sm btn-outline-primary" href="{% url 'attendance:my' %}">Details</a></div>
+    {% if dash.cards %}
+      <div class="row g-3">
+        {% for card in dash.cards %}
+          <div class="col-12 col-sm-6">
+            <a class="card h-100 text-decoration-none" href="{% url 'attendance:my-module' card.module.pk %}">
+              <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start gap-2">
+                  <span class="small fw-semibold text-muted">{{ card.module.code }}</span>
+                  {% if card.percent is not None %}
+                    <span class="uni-mark {% if card.shown.tone == 'warning' %}uni-mark-absent{% else %}uni-mark-present{% endif %}">{{ card.shown.text }}</span>
+                  {% else %}
+                    <span class="uni-mark">–</span>
+                  {% endif %}
+                </div>
+                <div class="fw-semibold mt-1">{{ card.module.name }}</div>
+                <div class="small text-muted">{{ card.total }} class{{ card.total|pluralize:"es" }} marked</div>
+              </div>
+            </a>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="uni-empty">You are not enrolled on any modules yet.</div>
+    {% endif %}
+  </div>
+  <div class="col-12 col-xl-5">
+    <div class="uni-section-title"><h2>Coming up</h2></div>
+    {% if dash.upcoming %}
+      <ul class="list-group">
+        {% for c in dash.upcoming %}
+          <li class="list-group-item">
+            <div class="fw-semibold">{{ c.module.code }} · {{ c.module.name }}</div>
+            <div class="small text-muted">{{ c.date|date:"D j M" }} · {{ c.time_range }} · {{ c.room }}</div>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <div class="uni-empty">No classes coming up.</div>
+    {% endif %}
+  </div>
+</div>
+
+<section aria-labelledby="notifications-heading">
+  <div class="uni-section-title">
+    <h2 id="notifications-heading">Notifications</h2>
+    <a class="btn btn-sm btn-outline-primary" href="{% url 'notifications:inbox' %}">See all notifications</a>
+  </div>
   {% include "notifications/list.html" with notifications=user.notifications.all|slice:":5" only %}
-  <a href="{% url 'notifications:inbox' %}">See all notifications</a>
 </section>
 {% endblock %}

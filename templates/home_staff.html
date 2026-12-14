@@ -1,19 +1,54 @@
 {% extends "base.html" %}
 {% block title %}Staff home{% endblock %}
 {% block content %}
-<h1>Staff home</h1>
-<p class="lead">Welcome, {{ user.get_full_name|default:user.username }}.</p>
-{% url 'academics:staff-area' as staff_area_url %}
-{% if user.is_lecturer %}
-  {% include "partials/button.html" with text="My modules and classes" href=staff_area_url only %}
-{% elif user.is_course_manager and user.course_id or user.is_coordinator and user.division_id %}
-  {% include "partials/button.html" with text="My academic area" href=staff_area_url only %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+  <div>
+    <h1 class="mb-1">Staff home</h1>
+    <p class="lead mb-0">Welcome, {{ user.get_full_name|default:user.username }}.</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    {% url 'academics:staff-area' as staff_area_url %}
+    {% if user.is_lecturer %}
+      {% url 'attendance:today' as today_url %}
+      {% include "partials/button.html" with text="Take attendance" href=today_url only %}
+      {% include "partials/button.html" with text="My modules and classes" href=staff_area_url style="outline-primary" only %}
+    {% elif user.is_course_manager and user.course_id or user.is_coordinator and user.division_id %}
+      {% include "partials/button.html" with text="My academic area" href=staff_area_url only %}
+    {% endif %}
+  </div>
+</div>
+
+{% if not dash.has_area %}
+  <div class="uni-empty">Ask an administrator to check your staff assignment.</div>
 {% else %}
-  <p>Ask an administrator to check your staff assignment.</p>
+  {% if dash.rules.has_semester %}<p class="small text-muted">Semester: {{ dash.rules.semester_start|date:"j M Y" }} to {{ dash.rules.semester_end|date:"j M Y" }}.</p>{% endif %}
+  <div class="row g-3">
+    <div class="col-6 col-lg-3">{% include "partials/stat.html" with label="Attendance in my area" value=dash.summary.shown.text note=dash.summary.shown.note tone=dash.summary.shown.tone only %}</div>
+    <div class="col-6 col-lg-3">{% include "partials/stat.html" with label="Below the limit" value=dash.summary.at_risk_count note="Student rows to follow up" tone="accent" only %}</div>
+    {% if user.is_lecturer %}
+      <div class="col-6 col-lg-3">{% include "partials/stat.html" with label="Not marked yet" value=dash.unmarked note="Past classes with no marks" only %}</div>
+    {% else %}
+      <div class="col-6 col-lg-3">{% include "partials/stat.html" with label="Students" value=dash.students note="Enrolled in my area" only %}</div>
+    {% endif %}
+    <div class="col-6 col-lg-3">{% include "partials/stat.html" with label="Classes this week" value=dash.classes_this_week note="Monday to Sunday" only %}</div>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-12 col-xl-5">
+      <div class="uni-section-title"><h2>Today's classes</h2></div>
+      {% include "partials/today_classes.html" with classes=dash.today mark_links=user.is_lecturer only %}
+    </div>
+    <div class="col-12 col-xl-7">
+      {% include "partials/at_risk.html" with rows=dash.summary.at_risk count=dash.summary.at_risk_count limit=dash.rules.low_attendance_percent only %}
+    </div>
+  </div>
 {% endif %}
-<section class="mt-4" aria-labelledby="notifications-heading">
-  <h2 class="h4" id="notifications-heading">Alerts &amp; Notifications</h2>
+
+<section aria-labelledby="notifications-heading">
+  <div class="uni-section-title">
+    <h2 id="notifications-heading">Alerts &amp; Notifications</h2>
+    <a class="btn btn-sm btn-outline-primary" href="{% url 'notifications:inbox' %}">See all notifications</a>
+  </div>
   {% include "notifications/list.html" with notifications=user.notifications.all|slice:":5" only %}
-  <a href="{% url 'notifications:inbox' %}">See all notifications</a>
 </section>
 {% endblock %}

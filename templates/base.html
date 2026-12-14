@@ -1,4 +1,4 @@
-{% load static %}<!doctype html>
+{% load static ui %}<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -11,84 +11,128 @@
         href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css"
         integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB"
         crossorigin="anonymous">
-  <link rel="stylesheet" href="{% static 'css/theme.css' %}">
+  {# ?v= changes whenever theme.css changes, so browsers load the new look straight after git pull (SCRUM-103). #}
+  <link rel="stylesheet" href="{% versioned_static 'css/theme.css' %}">
   {% block extra_css %}{% endblock %}
 </head>
 {# hx-headers sends the CSRF token with every HTMX request, so HTMX POSTs just work. #}
-<body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
-  <a class="visually-hidden-focusable" href="#main">Skip to main content</a>
+<body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}' class="{% if user.is_authenticated %}has-sidebar{% else %}no-sidebar{% endif %}">
+  <a class="visually-hidden-focusable uni-skip" href="#main">Skip to main content</a>
 
-  <header>
-    <nav class="navbar navbar-expand-lg navbar-dark uni-navbar" aria-label="Main menu">
-      <div class="container">
-        <a class="navbar-brand" href="{% url 'home' %}">
-          <span class="d-none d-md-inline">University of Greater Manchester – Academic Centre RAK</span>
-          <span class="d-md-none">UoGM RAK</span>
+  {# ---- Top bar: menu button (phones), logo, notifications, user, log out ---- #}
+  <header class="uni-topbar">
+    <nav class="navbar navbar-expand-lg navbar-dark" aria-label="Top bar">
+      <div class="container-fluid gap-2{% if user.is_authenticated %} flex-nowrap{% endif %}">
+        {% if user.is_authenticated %}
+          <button class="navbar-toggler uni-menu-btn" type="button" data-bs-toggle="offcanvas" data-bs-target="#main-menu"
+                  aria-controls="main-menu" aria-label="Open menu">
+            <span class="navbar-toggler-icon"></span>
+          </button>
+        {% endif %}
+        <a class="navbar-brand uni-brand" href="{% url 'home' %}">
+          <img src="{% static 'img/uogm-logo-white.png' %}" alt="University of Greater Manchester" width="334" height="96">
+          <span class="uni-brand-divider" aria-hidden="true"></span>
+          <span class="uni-brand-text">Attendance<span class="d-none d-sm-inline"> · Academic Centre RAK</span></span>
         </a>
-        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#main-menu"
-                aria-controls="main-menu" aria-expanded="false" aria-label="Open menu">
-          <span class="navbar-toggler-icon"></span>
-        </button>
 
-        <div class="collapse navbar-collapse" id="main-menu">
-          {% with current=request.resolver_match.url_name %}
-          <ul class="navbar-nav ms-auto mb-2 mb-lg-0">
-            {# Links that point to "#" are pages that later stories will build. #}
-            {% if user.is_authenticated and user.is_admin_role %}
-              <li class="nav-item"><a class="nav-link{% if current == 'home' %} active{% endif %}" {% if current == 'home' %}aria-current="page" {% endif %}href="{% url 'home' %}">Dashboard</a></li>
-              <li class="nav-item"><a class="nav-link" href="{% url 'academics:catalogue' %}">Academics</a></li>
-              <li class="nav-item"><a class="nav-link" href="{% url 'enrolments:overview' %}">Enrolments</a></li>
-              <li class="nav-item"><a class="nav-link{% if current == 'timetable' %} active{% endif %}" href="{% url 'academics:timetable' %}">Timetable</a></li>
-              <li class="nav-item"><a class="nav-link" href="{% url 'accounts:user-list' %}">Users</a></li>
-              <li class="nav-item"><a class="nav-link{% if current == 'attendance' and request.resolver_match.app_name == 'reports' %} active{% endif %}" href="{% url 'reports:attendance' %}">Reports</a></li>
-              <li class="nav-item"><a class="nav-link{% if current == 'charts' or current == 'module-chart' %} active{% endif %}" href="{% url 'reports:charts' %}">Charts</a></li>
-              <li class="nav-item"><a class="nav-link{% if current == 'changes' or current == 'records' or current == 'correct' %} active{% endif %}" href="{% url 'attendance:changes' %}">Corrections</a></li>
-              <li class="nav-item"><a class="nav-link{% if request.resolver_match.app_name == 'core' %} active{% endif %}" href="{% url 'core:settings' %}">Settings</a></li>
-            {% elif user.is_authenticated and user.is_staff_member %}
-              <li class="nav-item"><a class="nav-link{% if current == 'home' %} active{% endif %}" {% if current == 'home' %}aria-current="page" {% endif %}href="{% url 'home' %}">Dashboard</a></li>
-              {% if user.is_lecturer %}
-                <li class="nav-item"><a class="nav-link" href="{% url 'academics:staff-area' %}">My Classes</a></li>
-                <li class="nav-item"><a class="nav-link{% if current == 'today' or current == 'sheet' %} active{% endif %}" {% if current == 'today' or current == 'sheet' %}aria-current="page" {% endif %}href="{% url 'attendance:today' %}">Take Attendance</a></li>
-              {% elif user.is_course_manager or user.is_coordinator %}
-                <li class="nav-item"><a class="nav-link" href="{% url 'academics:staff-area' %}">My Area</a></li>
-              {% endif %}
-              <li class="nav-item"><a class="nav-link{% if current == 'charts' or current == 'module-chart' %} active{% endif %}" href="{% url 'reports:charts' %}">Charts</a></li>
-              <li class="nav-item"><a class="nav-link{% if current == 'attendance' and request.resolver_match.app_name == 'reports' %} active{% endif %}" href="{% url 'reports:attendance' %}">Reports</a></li>
-            {% elif user.is_authenticated and user.is_student %}
-              <li class="nav-item"><a class="nav-link{% if current == 'home' %} active{% endif %}" {% if current == 'home' %}aria-current="page" {% endif %}href="{% url 'home' %}">Dashboard</a></li>
-              <li class="nav-item"><a class="nav-link{% if current == 'my' or current == 'my-module' %} active{% endif %}" {% if current == 'my' or current == 'my-module' %}aria-current="page" {% endif %}href="{% url 'attendance:my' %}">My Attendance</a></li>
-              <li class="nav-item"><a class="nav-link{% if current == 'check-in' %} active{% endif %}" {% if current == 'check-in' %}aria-current="page" {% endif %}href="{% url 'attendance:check-in' %}">Check In</a></li>
-            {% else %}
+        {% if user.is_authenticated %}
+          <div class="uni-topbar-actions ms-auto">
+            <a class="uni-icon-btn" href="{% url 'notifications:inbox' %}" title="Notifications" aria-label="Notifications{% if unread_notifications %}, {{ unread_notifications }} unread{% endif %}">
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+              {% if unread_notifications %}<span class="badge text-bg-warning">{{ unread_notifications }}<span class="visually-hidden"> unread</span></span>{% endif %}
+            </a>
+            <div class="uni-user d-none d-md-flex" title="{{ user.get_full_name|default:user.username }} ({{ user.get_role_display }})">
+              <span class="uni-avatar" aria-hidden="true">{{ user.first_name|default:user.username|slice:":1"|upper }}{{ user.last_name|slice:":1"|upper }}</span>
+              <span class="uni-user-text">
+                <span class="uni-user-name">{{ user.get_full_name|default:user.username }}</span>
+                <span class="uni-user-role">{% if user.is_staff_member and user.staff_level %}{{ user.get_staff_level_display }}{% else %}{{ user.get_role_display }}{% endif %}</span>
+              </span>
+            </div>
+            {# Logging out must be a POST (Django 5), so it is a small form. #}
+            <form method="post" action="{% url 'logout' %}">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-sm uni-logout">Log out</button>
+            </form>
+          </div>
+        {% else %}
+          {# Not logged in: a short menu that folds into a button on phones. #}
+          <button class="navbar-toggler uni-menu-btn ms-auto" type="button" data-bs-toggle="collapse" data-bs-target="#guest-menu"
+                  aria-controls="guest-menu" aria-expanded="false" aria-label="Open menu">
+            <span class="navbar-toggler-icon"></span>
+          </button>
+          <div class="collapse navbar-collapse" id="guest-menu">
+            {% with current=request.resolver_match.url_name %}
+            <ul class="navbar-nav ms-auto uni-guest-menu">
               <li class="nav-item"><a class="nav-link{% if current == 'home' %} active{% endif %}" {% if current == 'home' %}aria-current="page" {% endif %}href="{% url 'home' %}">Home</a></li>
               <li class="nav-item"><a class="nav-link{% if current == 'login' %} active{% endif %}" {% if current == 'login' %}aria-current="page" {% endif %}href="{% url 'login' %}">Login</a></li>
-            {% endif %}
-          </ul>
-          {% endwith %}
-          {% if user.is_authenticated %}
-            <a class="nav-link text-white ms-lg-3" href="{% url 'notifications:inbox' %}">Notifications{% if unread_notifications %} <span class="badge text-bg-warning">{{ unread_notifications }}<span class="visually-hidden"> unread</span></span>{% endif %}</a>
-            <span class="navbar-text ms-lg-3 small">
-              {{ user.get_full_name|default:user.username }} ({{ user.get_role_display }})
-            </span>
-            {# Logging out must be a POST (Django 5), so it is a small form. #}
-            <form method="post" action="{% url 'logout' %}" class="ms-lg-3 my-2 my-lg-0">
-              {% csrf_token %}
-              <button type="submit" class="btn btn-sm btn-outline-light">Log out</button>
-            </form>
-          {% endif %}
-        </div>
+            </ul>
+            {% endwith %}
+          </div>
+        {% endif %}
       </div>
     </nav>
   </header>
 
-  <main id="main" class="container py-4">
-    {# Messages from messages.success(...) etc. appear here on every page. #}
-    {% include "partials/messages.html" %}
-    {% block content %}{% endblock %}
-  </main>
+  <div class="uni-shell">
+    {% if user.is_authenticated %}
+      {# ---- Menu: a sidebar on laptops, a slide-out panel on phones (one menu for both) ---- #}
+      <aside class="offcanvas-lg offcanvas-start uni-sidebar" tabindex="-1" id="main-menu" aria-labelledby="main-menu-title">
+        <div class="offcanvas-header">
+          <h2 class="offcanvas-title h6 mb-0" id="main-menu-title">Menu</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#main-menu" aria-label="Close menu"></button>
+        </div>
+        <div class="offcanvas-body">
+          <nav aria-label="Main menu" class="w-100">
+            {% with current=request.resolver_match.url_name app=request.resolver_match.app_name %}
+            <p class="uni-menu-label">{% if user.is_admin_role %}Administrator{% elif user.is_staff_member %}{{ user.get_staff_level_display|default:"Staff" }}{% else %}Student{% endif %}</p>
+            <ul class="nav flex-column uni-menu">
+              <li class="nav-item"><a class="nav-link ic-home{% if current == 'home' %} active{% endif %}" {% if current == 'home' %}aria-current="page" {% endif %}href="{% url 'home' %}">Dashboard</a></li>
+              {% if user.is_admin_role %}
+                <li class="nav-item"><a class="nav-link ic-book{% if app == 'academics' and current == 'catalogue' %} active{% endif %}" href="{% url 'academics:catalogue' %}">Academics</a></li>
+                <li class="nav-item"><a class="nav-link ic-users{% if app == 'enrolments' %} active{% endif %}" href="{% url 'enrolments:overview' %}">Enrolments</a></li>
+                <li class="nav-item"><a class="nav-link ic-calendar{% if current == 'timetable' %} active{% endif %}" href="{% url 'academics:timetable' %}">Timetable</a></li>
+                <li class="nav-item"><a class="nav-link ic-user{% if app == 'accounts' %} active{% endif %}" href="{% url 'accounts:user-list' %}">Users</a></li>
+                <li class="uni-menu-group">Attendance</li>
+                <li class="nav-item"><a class="nav-link ic-report{% if current == 'attendance' and app == 'reports' %} active{% endif %}" href="{% url 'reports:attendance' %}">Reports</a></li>
+                <li class="nav-item"><a class="nav-link ic-chart{% if current == 'charts' or current == 'module-chart' %} active{% endif %}" href="{% url 'reports:charts' %}">Charts</a></li>
+                <li class="nav-item"><a class="nav-link ic-edit{% if current == 'changes' or current == 'records' or current == 'correct' %} active{% endif %}" href="{% url 'attendance:changes' %}">Corrections</a></li>
+                <li class="uni-menu-group">System</li>
+                <li class="nav-item"><a class="nav-link ic-mail{% if current == 'outbox' or current == 'outbox-email' %} active{% endif %}" href="{% url 'notifications:outbox' %}">Email outbox</a></li>
+                <li class="nav-item"><a class="nav-link ic-settings{% if app == 'core' %} active{% endif %}" href="{% url 'core:settings' %}">Settings</a></li>
+              {% elif user.is_staff_member %}
+                {% if user.is_lecturer %}
+                  <li class="nav-item"><a class="nav-link ic-check{% if current == 'today' or current == 'sheet' %} active{% endif %}" {% if current == 'today' or current == 'sheet' %}aria-current="page" {% endif %}href="{% url 'attendance:today' %}">Take Attendance</a></li>
+                  <li class="nav-item"><a class="nav-link ic-book{% if current == 'staff-area' %} active{% endif %}" href="{% url 'academics:staff-area' %}">My Classes</a></li>
+                {% elif user.is_course_manager or user.is_coordinator %}
+                  <li class="nav-item"><a class="nav-link ic-book{% if current == 'staff-area' %} active{% endif %}" href="{% url 'academics:staff-area' %}">My Area</a></li>
+                {% endif %}
+                <li class="uni-menu-group">Attendance</li>
+                <li class="nav-item"><a class="nav-link ic-report{% if current == 'attendance' and app == 'reports' %} active{% endif %}" href="{% url 'reports:attendance' %}">Reports</a></li>
+                <li class="nav-item"><a class="nav-link ic-chart{% if current == 'charts' or current == 'module-chart' %} active{% endif %}" href="{% url 'reports:charts' %}">Charts</a></li>
+              {% elif user.is_student %}
+                <li class="nav-item"><a class="nav-link ic-chart{% if current == 'my' or current == 'my-module' %} active{% endif %}" {% if current == 'my' or current == 'my-module' %}aria-current="page" {% endif %}href="{% url 'attendance:my' %}">My Attendance</a></li>
+                <li class="nav-item"><a class="nav-link ic-check{% if current == 'check-in' or current == 'check-in-class' %} active{% endif %}" {% if current == 'check-in' %}aria-current="page" {% endif %}href="{% url 'attendance:check-in' %}">Check In</a></li>
+              {% endif %}
+              <li class="nav-item"><a class="nav-link ic-bell{% if current == 'inbox' %} active{% endif %}" href="{% url 'notifications:inbox' %}">Notifications</a></li>
+            </ul>
+            {% endwith %}
+          </nav>
+        </div>
+      </aside>
+    {% endif %}
 
-  <footer class="uni-footer py-3 mt-4">
-    <div class="container text-center small">&copy; 2026 SWE6202 Group 4</div>
-  </footer>
+    <div class="uni-content">
+      <main id="main" class="uni-main">
+        {# Messages from messages.success(...) etc. appear here on every page. #}
+        {% include "partials/messages.html" %}
+        {% block content %}{% endblock %}
+      </main>
+      <footer class="uni-footer">
+        <span>&copy; 2026 SWE6202 Group 4</span>
+        <span class="d-none d-sm-inline">University of Greater Manchester – Academic Centre RAK</span>
+      </footer>
+    </div>
+  </div>
 
   {# Libraries, each loaded once for the whole site. Page scripts go in extra_js, after these. #}
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"

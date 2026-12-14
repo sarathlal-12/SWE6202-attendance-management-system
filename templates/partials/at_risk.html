@@ -1,0 +1,25 @@
+{% comment %}Students below the low-attendance limit, lowest first (SCRUM-103 dashboards).{% endcomment %}
+<div class="uni-section-title">
+  <h2>Students below {{ limit }}%</h2>
+  <a class="btn btn-sm btn-outline-primary" href="{% url 'reports:attendance' %}">Open reports</a>
+</div>
+{% if rows %}
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead><tr><th scope="col">Student</th><th scope="col">Module</th><th scope="col">Classes</th><th scope="col">Attendance</th></tr></thead>
+      <tbody>
+        {% for row in rows %}
+          <tr>
+            <td>{{ row.student }}{% if row.student_id %} <span class="text-muted small">({{ row.student_id }})</span>{% endif %}</td>
+            <td>{{ row.module }}</td>
+            <td>{{ row.total }}</td>
+            <td><span class="uni-mark uni-mark-absent">{{ row.percent|floatformat:0 }}%</span></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if count > rows|length %}<p class="small text-muted">Showing {{ rows|length }} of {{ count }}. Reports lists them all.</p>{% endif %}
+{% else %}
+  <div class="uni-empty">No student is below {{ limit }}% right now.</div>
+{% endif %}

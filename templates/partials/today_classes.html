@@ -1,0 +1,15 @@
+{% comment %}Today's classes on a dashboard (SCRUM-103). show_lecturer and mark_links are optional.{% endcomment %}
+{% if classes %}
+  <ul class="list-group">
+    {% for c in classes %}
+      <li class="list-group-item d-flex flex-wrap align-items-center gap-2">
+        <span class="fw-semibold">{{ c.time_range }}</span>
+        <span class="me-auto">{{ c.module.code }} · {{ c.module.name }} <span class="text-muted small">· {{ c.room }}{% if show_lecturer %} · {{ c.lecturer.get_full_name|default:c.lecturer.username }}{% endif %}</span></span>
+        {% if c.cancelled %}<span class="badge text-bg-secondary">Cancelled</span>
+        {% elif mark_links %}<a class="btn btn-sm btn-primary" href="{% url 'attendance:sheet' c.pk %}">Take attendance</a>{% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <div class="uni-empty">No classes today.</div>
+{% endif %}

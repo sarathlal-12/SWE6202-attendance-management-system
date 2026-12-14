@@ -52,3 +52,35 @@ def bootstrap(field):
 def is_checkbox(field):
     """True for a single tick box, which Bootstrap lays out with its label on the right."""
     return isinstance(field.field.widget, forms.CheckboxInput)
+
+
+# ---- Cache stamp for our own CSS and JS (SCRUM-103) ---------------------------------
+
+_stamps = {}
+
+
+@register.simple_tag
+def versioned_static(path):
+    """The static URL plus ?v=<short hash of the file>, e.g. /static/css/theme.css?v=1a2b3c4d.
+
+    When the file changes, the URL changes, so every browser loads the new version
+    straight after `git pull` without a hard refresh. If the file is not found the
+    plain URL is returned.
+    """
+    import hashlib
+    import os
+
+    from django.contrib.staticfiles import finders
+    from django.templatetags.static import static
+
+    url = static(path)
+    found = finders.find(path)
+    if not found:
+        return url
+    modified = os.path.getmtime(found)
+    cached = _stamps.get(found)
+    if not cached or cached[0] != modified:
+        with open(found, "rb") as file:
+            cached = (modified, hashlib.sha256(file.read()).hexdigest()[:10])
+        _stamps[found] = cached
+    return f"{url}?v={cached[1]}"
