@@ -10,9 +10,10 @@
   <div>
     <h1 class="h2 mb-0">{{ module.code }} — {{ module.name }}</h1>
     <p class="text-muted mb-0">{{ module.course.name }}</p>
+    {% if settings.has_semester %}<p class="small text-muted">Showing the current semester: {{ settings.semester_start|date:"j M Y" }} to {{ settings.semester_end|date:"j M Y" }}.</p>{% endif %}
   </div>
   {% if stats.percent is not None %}
-    <span class="badge fs-5 {% if stats.percent >= 75 %}bg-success{% else %}bg-danger{% endif %}">
+    <span class="badge fs-5 {% if stats.percent >= low_attendance_percent %}bg-success{% else %}bg-danger{% endif %}">
       {{ stats.percent }}%
     </span>
   {% endif %}

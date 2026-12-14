@@ -12,6 +12,7 @@ from django.utils import timezone
 from django.utils.dateparse import parse_date
 from django.views.decorators.http import require_http_methods
 from django.views.decorators.http import require_safe
+from core.models import get_system_settings
 from enrolments.models import Enrolment
 
 from academics.staff_views import class_enrolments, lecturer_classes
@@ -212,6 +213,7 @@ def my_attendance(request):
     if not request.user.is_student:
         raise PermissionDenied
 
+    rules = get_system_settings()  # SCRUM-27: limit and current semester
     enrolments = (
         Enrolment.objects.filter(student=request.user)
         .select_related("module", "module__course")
@@ -220,17 +222,21 @@ def my_attendance(request):
     module_cards = []
     for enrolment in enrolments:
         # Filter by student=request.user AND ignore cancelled classes (SCRUM-26).
-        records_qs = AttendanceRecord.objects.filter(
+        records_qs = rules.in_semester(AttendanceRecord.objects.filter(
             student=request.user,
             session__module=enrolment.module,
             session__cancelled=False,
-        )
+        ))
         module_cards.append({
             "module": enrolment.module,
             "stats": _student_module_stats(records_qs),
         })
 
-    return render(request, "attendance/my_attendance.html", {"module_cards": module_cards})
+    return render(request, "attendance/my_attendance.html", {
+        "module_cards": module_cards,
+        "low_attendance_percent": rules.low_attendance_percent,
+        "settings": rules,
+    })
 
 
 @require_safe
@@ -245,12 +251,13 @@ def my_module_attendance(request, module_id):
         student=request.user,
         module_id=module_id,
     )
+    rules = get_system_settings()
     student_records = (
-        AttendanceRecord.objects.filter(
+        rules.in_semester(AttendanceRecord.objects.filter(
             student=request.user,
             session__module=enrolment.module,
             session__cancelled=False,
-        )
+        ))
         .select_related("session", "session__room")
         .order_by("-session__date", "-session__start_time")
     )
@@ -261,5 +268,7 @@ def my_module_attendance(request, module_id):
             "module": enrolment.module,
             "records": student_records,
             "stats": _student_module_stats(student_records),
+            "low_attendance_percent": rules.low_attendance_percent,
+            "settings": rules,
         },
     )

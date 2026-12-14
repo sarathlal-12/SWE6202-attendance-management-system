@@ -3,10 +3,10 @@ from django.db.models import Q
 
 from accounts.models import User
 from attendance.models import AttendanceRecord
+from core.models import get_system_settings
 
 from .models import Notification
 
-LOW_ATTENDANCE_PERCENT = 75
 CONSECUTIVE_ABSENCE_LIMIT = 3
 
 
@@ -56,21 +56,23 @@ def _module_staff_recipients(module, session=None):
 
 def check_attendance_alerts(student, module, session=None):
     """Check both SCRUM-21 rules for one student in one module."""
-    records = AttendanceRecord.objects.filter(
+    rules = get_system_settings()  # SCRUM-27: limit and semester set by an administrator
+    records = rules.in_semester(AttendanceRecord.objects.filter(
         student=student,
         session__module=module,
         session__cancelled=False,
-    )
+    ))
     total = records.count()
     if total == 0:
         return
 
-    # Rule 1: Student attendance drops below 75%.
+    # Rule 1: Student attendance drops below the low-attendance limit (75% by default).
     attended = records.filter(status__in=AttendanceRecord.ATTENDED).count()
     percent = round(100 * attended / total, 1)
-    if percent < LOW_ATTENDANCE_PERCENT:
+    limit = rules.low_attendance_percent
+    if percent < limit:
         prefix = f"Low attendance in {module.code}:"
-        msg = f"{prefix} your attendance is {percent}% (below {LOW_ATTENDANCE_PERCENT}%)."
+        msg = f"{prefix} your attendance is {percent}% (below {limit}%)."
         _notify_if_no_unread(student, prefix, msg)
 
     # Rule 2: Lecturer & Course Manager alerted when student misses 3+ classes in a row.

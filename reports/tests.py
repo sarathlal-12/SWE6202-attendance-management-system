@@ -83,7 +83,7 @@ class ReportTests(TestCase):
         summary = page.context["summary"]
         self.assertEqual((summary["classes"], summary["absent"], summary["late"]), (4, 2, 1))
         self.assertEqual(summary["percent"], 75)
-        self.assertContains(page, "1 student row below 80% attendance")
+        self.assertContains(page, "1 student row below 75% attendance")
         self.assertContains(page, "Late arrivals")
 
     def test_date_range(self):
