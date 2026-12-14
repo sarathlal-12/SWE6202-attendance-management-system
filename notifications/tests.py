@@ -1,8 +1,9 @@
 """Tests for SCRUM-26 (class cancellation notice) and SCRUM-84 (absence email mock-up)."""
+import re
 from datetime import date, timedelta
 
 from django.core import mail
-from django.test import TestCase
+from django.test import Client, TestCase
 from django.urls import reverse
 from django.utils import timezone
 
@@ -103,6 +104,25 @@ class CancelClassTests(TestCase):
         self.assertContains(self.client.get(reverse("academics:staff-area")), url)
         self.client.force_login(self.admin)
         self.assertContains(self.client.get(reverse("academics:timetable")), url)
+
+    def test_cancel_form_works_with_csrf_checks_on(self):
+        """The real browser flow: the page's own form must carry a CSRF token (Zephyr TC43).
+
+        The normal test client skips CSRF checks, so the other tests could not catch a missing token.
+        """
+        session = self.make_class()
+        url = reverse("academics:class-cancel", args=[session.pk])
+        browser = Client(enforce_csrf_checks=True)
+        browser.force_login(self.priya)
+        page = browser.get(url).content.decode()
+        # Only look inside the cancel form itself: the Log out form in the header has its own token.
+        cancel_form = next(f for f in re.findall(r"<form.*?</form>", page, re.S) if 'name="reason"' in f)
+        token = re.search(r'name="csrfmiddlewaretoken" value="([^"]+)"', cancel_form)
+        self.assertIsNotNone(token, "The cancel form has no CSRF token.")
+        response = browser.post(url, {"reason": "Lecturer is ill", "csrfmiddlewaretoken": token.group(1)})
+        self.assertRedirects(response, reverse("academics:staff-area"))
+        session.refresh_from_db()
+        self.assertTrue(session.cancelled)
 
     # ---- cancelled classes do not count --------------------------------------------
 
