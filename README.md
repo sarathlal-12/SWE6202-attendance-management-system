@@ -309,3 +309,21 @@ Administrators open **Settings** in the menu to change:
 - **Semester start and end dates** (optional). When set, Reports open on the current semester, and Charts, My Attendance and alerts count only classes in it. A date chosen on the Reports page always wins. Leave both empty to count every class.
 
 Changes apply straight away. After pulling this change, run `python manage.py migrate`.
+
+### New look and demo data (SCRUM-103)
+
+The whole site uses one shared layout and one style file, so every page, including pages built in earlier stories, has the same look:
+
+- `templates/base.html`: top bar (University logo, notifications bell, your name, Log out) and a sidebar menu for each role. On phones the sidebar becomes a slide-out menu.
+- `static/css/theme.css`: colours, cards, tables, forms and buttons. Change a style here and it changes everywhere.
+- `templates/partials/stat.html`, `at_risk.html`, `today_classes.html`: dashboard pieces used by the home pages.
+
+The stylesheet link carries a version stamp (`{% versioned_static 'css/theme.css' %}`), so after `git pull` your browser loads the new look straight away. No hard refresh is needed.
+
+**Demo data.** To see the same pages as everyone else, fill your local database with made-up demo data:
+
+```powershell
+python manage.py seed_demo --password <choose a password>
+```
+
+or set `DEMO_PASSWORD=<choose a password>` in your `.env` and run `python manage.py seed_demo`. It only runs while developing (`DJANGO_DEBUG=1`), is safe to run again, and creates `demo_admin`, `demo_coordinator`, `demo_manager`, `demo_lecturer`, `demo_lecturer2` and `demo_student1` to `demo_student8`, with DEMO modules and classes. Every name and student ID is made up.

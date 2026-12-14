@@ -12,16 +12,16 @@ from .forms import UserCreateForm, UserEditForm
 
 def home(request):
     """Each role gets its own home page after login."""
+    from core import dashboards  # SCRUM-103: summary cards on each home page
+
     user = request.user
     if not user.is_authenticated:
-        template = 'home.html'
-    elif user.is_admin_role:
-        template = 'home_admin.html'
-    elif user.is_staff_member:
-        template = 'home_staff.html'
-    else:
-        template = 'home_student.html'
-    return render(request, template)
+        return render(request, 'home.html')
+    if user.is_admin_role:
+        return render(request, 'home_admin.html', {'dash': dashboards.admin_dashboard(user)})
+    if user.is_staff_member:
+        return render(request, 'home_staff.html', {'dash': dashboards.staff_dashboard(user)})
+    return render(request, 'home_student.html', {'dash': dashboards.student_dashboard(user)})
 
 @login_required
 def user_edit(request, pk):

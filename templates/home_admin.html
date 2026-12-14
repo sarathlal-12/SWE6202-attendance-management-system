@@ -1,10 +1,34 @@
 {% extends "base.html" %}
 {% block title %}Administrator home{% endblock %}
 {% block content %}
-<h1>Administrator home</h1>
-<p class="lead">Welcome, {{ user.get_full_name|default:user.username }}.</p>
-{% url 'accounts:user-list' as users_href %}
-{% include "partials/button.html" with text="Manage users" href=users_href only %}
-{% url 'notifications:outbox' as outbox_href %}
-{% include "partials/button.html" with text="Email outbox (simulation)" href=outbox_href style="outline-primary" only %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+  <div>
+    <h1 class="mb-1">Administrator home</h1>
+    <p class="lead mb-0">Welcome, {{ user.get_full_name|default:user.username }}.</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    {% url 'accounts:user-list' as users_href %}
+    {% include "partials/button.html" with text="Manage users" href=users_href only %}
+    {% url 'notifications:outbox' as outbox_href %}
+    {% include "partials/button.html" with text="Email outbox (simulation)" href=outbox_href style="outline-primary" only %}
+  </div>
+</div>
+{% if dash.rules.has_semester %}<p class="small text-muted">Semester: {{ dash.rules.semester_start|date:"j M Y" }} to {{ dash.rules.semester_end|date:"j M Y" }}.</p>{% endif %}
+
+<div class="row g-3">
+  <div class="col-6 col-lg-3">{% include "partials/stat.html" with label="Overall attendance" value=dash.summary.shown.text note=dash.summary.shown.note tone=dash.summary.shown.tone only %}</div>
+  <div class="col-6 col-lg-3">{% include "partials/stat.html" with label="Below the limit" value=dash.summary.at_risk_count note="Student rows to follow up" tone="accent" only %}</div>
+  <div class="col-6 col-lg-3">{% include "partials/stat.html" with label="Students" value=dash.students note="Active accounts" only %}</div>
+  <div class="col-6 col-lg-3">{% include "partials/stat.html" with label="Classes this week" value=dash.classes_this_week note="Across all modules" only %}</div>
+</div>
+
+<div class="row g-4">
+  <div class="col-12 col-xl-7">
+    {% include "partials/at_risk.html" with rows=dash.summary.at_risk count=dash.summary.at_risk_count limit=dash.rules.low_attendance_percent only %}
+  </div>
+  <div class="col-12 col-xl-5">
+    <div class="uni-section-title"><h2>Today's classes</h2><a class="btn btn-sm btn-outline-primary" href="{% url 'academics:timetable' %}">Timetable</a></div>
+    {% include "partials/today_classes.html" with classes=dash.today show_lecturer=True only %}
+  </div>
+</div>
 {% endblock %}
