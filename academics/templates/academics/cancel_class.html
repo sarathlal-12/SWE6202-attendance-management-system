@@ -6,5 +6,6 @@
 <div class="alert alert-warning">Every student enrolled in this class will get a notification.
   The class will not count in anyone's attendance.</div>
 {% url back as back_href %}
-{% include "partials/form.html" with form=form submit_text="Cancel class and notify students" cancel_href=back_href only %}
+{# "only" hides the page's csrf_token from the include, so pass it in or the form is refused (TC43). #}
+{% include "partials/form.html" with form=form submit_text="Cancel class and notify students" cancel_href=back_href csrf_token=csrf_token only %}
 {% endblock %}
