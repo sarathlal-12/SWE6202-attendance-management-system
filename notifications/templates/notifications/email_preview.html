@@ -8,6 +8,7 @@
   <li>Absent for more than 4 weeks: the student gets the second email.</li>
   <li>A student who meets both rules gets both emails.</li>
 </ul>
+{% if user.is_admin_role %}<p>Emails the system would have sent are in the <a href="{% url 'notifications:outbox' %}">Email outbox</a>.</p>{% endif %}
 {% for email in emails %}
   <section class="card mb-4" aria-label="{{ email.subject }}">
     <div class="card-header">

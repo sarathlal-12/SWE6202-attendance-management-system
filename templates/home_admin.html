@@ -5,4 +5,6 @@
 <p class="lead">Welcome, {{ user.get_full_name|default:user.username }}.</p>
 {% url 'accounts:user-list' as users_href %}
 {% include "partials/button.html" with text="Manage users" href=users_href only %}
+{% url 'notifications:outbox' as outbox_href %}
+{% include "partials/button.html" with text="Email outbox (simulation)" href=outbox_href style="outline-primary" only %}
 {% endblock %}
