@@ -183,6 +183,26 @@ class AdminChangesTests(CorrectionTests):
         self.assertContains(page, reverse("attendance:correct", args=[self.fatima_mark.pk]))
         self.assertNotContains(page, reverse("attendance:correct", args=[self.rahul_mark.pk]))
 
+    def test_find_a_mark_by_full_name(self):
+        # TC31: a full name used to find nothing, because each field was checked against the whole text.
+        for q in ("Fatima Ali", "  fatima   ali ", "Ali Fatima"):
+            with self.subTest(q=q):
+                page = self.client.get(reverse("attendance:records"), {"q": q})
+                self.assertContains(page, reverse("attendance:correct", args=[self.fatima_mark.pk]))
+                self.assertNotContains(page, reverse("attendance:correct", args=[self.rahul_mark.pk]))
+        # Every word must match: a first name with someone else's last name finds nobody.
+        page = self.client.get(reverse("attendance:records"), {"q": "Fatima Menon"})
+        self.assertNotContains(page, reverse("attendance:correct", args=[self.fatima_mark.pk]))
+        self.assertNotContains(page, reverse("attendance:correct", args=[self.rahul_mark.pk]))
+
+    def test_search_changes_by_full_name(self):
+        self.correct(self.rahul_mark, A, "left early")
+        for q in ("Fatima Ali", "Priya Nair"):
+            with self.subTest(q=q):
+                page = self.client.get(reverse("attendance:changes"), {"q": q})
+                self.assertContains(page, "came late")
+                self.assertNotContains(page, "left early")
+
     def test_only_admins_see_these_pages(self):
         for user in (self.priya, self.fatima):
             self.client.force_login(user)

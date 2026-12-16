@@ -1,9 +1,10 @@
 """Tests for SCRUM-82: the student's "I'm Present" check-in and the lecturer's pending requests."""
 import json
+import re
 from datetime import datetime, time, timedelta
 from unittest import mock
 
-from django.test import TestCase
+from django.test import Client, TestCase
 from django.urls import reverse
 from django.utils import timezone
 
@@ -170,6 +171,22 @@ class LecturerCheckInTests(CheckInTestData):
         self.assertContains(part, 'aria-label="2 pending"')
         self.assertContains(part, "Rahul Menon")
         self.assertTemplateNotUsed(part, "base.html")
+
+    def test_approve_works_with_csrf_checks_on(self):
+        """The first sheet load must give the Approve form its own CSRF token, not rely on HTMX.
+
+        The normal test client skips CSRF checks, so this turns them on (same check as PR #25).
+        """
+        browser = Client(enforce_csrf_checks=True)
+        browser.force_login(self.priya)
+        page = browser.get(reverse("attendance:sheet", args=[self.running.pk])).content.decode()
+        decide_url = reverse("attendance:check-in-decide", args=[self.running.pk, self.check_in.pk])
+        approve_form = next(f for f in re.findall(r"<form.*?</form>", page, re.S) if decide_url in f)
+        token = re.search(r'name="csrfmiddlewaretoken" value="([^"]+)"', approve_form)
+        self.assertIsNotNone(token, "The Approve form has no CSRF token.")
+        response = browser.post(decide_url, {"action": "approve", "csrfmiddlewaretoken": token.group(1)})
+        self.assertRedirects(response, reverse("attendance:sheet", args=[self.running.pk]))
+        self.assertEqual(AttendanceRecord.objects.get(student=self.fatima).status, P)
 
     def test_approve_marks_present(self):
         response = self.decide(self.check_in, "approve", **HTMX)

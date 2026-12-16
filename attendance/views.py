@@ -150,10 +150,17 @@ def admin_only(request):
 
 
 def search_people(query, prefix):
-    """Q for a name, username or student ID under a related field such as "record__student"."""
+    """Q for a name, username or student ID under a related field such as "record__student".
+
+    Every word must match one of the fields, so a full name like "Leah Brooks" finds
+    first name Leah + last name Brooks (TC31).
+    """
     q = Q()
-    for field in ("first_name", "last_name", "username", "student_id"):
-        q |= Q(**{f"{prefix}__{field}__icontains": query})
+    for word in query.split():
+        matches_word = Q()
+        for field in ("first_name", "last_name", "username", "student_id"):
+            matches_word |= Q(**{f"{prefix}__{field}__icontains": word})
+        q &= matches_word
     return q
 
 
