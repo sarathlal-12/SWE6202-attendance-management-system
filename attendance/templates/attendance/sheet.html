@@ -31,7 +31,8 @@
     <div class="alert alert-info">This class is already marked. To change a saved mark, give a reason below. Every change is kept in the history.</div>
   {% endif %}
 
-  {% if can_mark and rows %}{% include "attendance/checkin_panel.html" with session=session pending=pending_check_ins only %}{% endif %}
+  {# "only" hides the page's csrf_token from the include, so pass it in (same fix as PR #25). #}
+  {% if can_mark and rows %}{% include "attendance/checkin_panel.html" with session=session pending=pending_check_ins csrf_token=csrf_token only %}{% endif %}
 
   {% if not rows %}
     <p>No students enrolled in this module.</p>
